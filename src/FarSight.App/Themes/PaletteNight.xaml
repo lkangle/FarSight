@@ -78,6 +78,14 @@
         <GradientStop Color="#D815181E" Offset="1.0"/>
     </LinearGradientBrush>
 
+    <!-- Crisp Segmented Control Track & Active Pill (Dark Mode) -->
+    <SolidColorBrush x:Key="SegmentTrackBgBrush" Color="#FF13151B"/>
+    <LinearGradientBrush x:Key="SegmentActiveBgBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FF40475A" Offset="0.0"/>
+        <GradientStop Color="#FF33394A" Offset="1.0"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SegmentActiveBorderBrush" Color="#FF606982"/>
+
     <LinearGradientBrush x:Key="HeroCardBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#FF33231E" Offset="0.0"/>
         <GradientStop Color="#FF221816" Offset="1.0"/>

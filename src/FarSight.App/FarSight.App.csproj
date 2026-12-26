@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\FarSight.ico</ApplicationIcon>
     <AssemblyName>FarSight</AssemblyName>
     <RootNamespace>FarSight.App</RootNamespace>
-    <Version>0.0.5</Version>
+    <Version>0.0.6</Version>
     <Product>FarSight</Product>
     <Description>Lightweight Windows 11 eye-care assistant for programmers</Description>
   </PropertyGroup>
@@ -22,6 +22,8 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\FarSight.ico" />
+    <Resource Include="Assets\FarSight.png" />
+    <Resource Include="Assets\FarSightLight.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FarSight.Core\FarSight.Core.csproj" />

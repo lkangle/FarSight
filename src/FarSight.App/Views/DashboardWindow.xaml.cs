@@ -17,6 +17,19 @@ namespace FarSight.App.Views;
 public partial class DashboardWindow : Window
 {
     private static readonly string[] StageNames = { "日出", "日落", "夜间", "深夜" };
+    private static readonly System.Windows.Media.Imaging.BitmapImage DarkBrandLogo = LoadFrozenLogo("FarSight.png");
+    private static readonly System.Windows.Media.Imaging.BitmapImage LightBrandLogo = LoadFrozenLogo("FarSightLight.png");
+
+    private static System.Windows.Media.Imaging.BitmapImage LoadFrozenLogo(string fileName)
+    {
+        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+        bmp.BeginInit();
+        bmp.UriSource = new Uri($"pack://application:,,,/Assets/{fileName}", UriKind.Absolute);
+        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        bmp.EndInit();
+        bmp.Freeze();
+        return bmp;
+    }
     private static readonly Dictionary<string, string> KnownAppAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["wemeetapp"] = "腾讯会议",
@@ -73,6 +86,7 @@ public partial class DashboardWindow : Window
     public DashboardWindow(AppCoordinator coordinator)
     {
         InitializeComponent();
+        UpdateBrandLogo();
         _coordinator = coordinator;
         _autoRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _autoRefreshTimer.Tick += (_, _) =>
@@ -94,9 +108,14 @@ public partial class DashboardWindow : Window
         {
             _rulesFeedbackResetTimer.Stop();
             SaveFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-            SaveFeedbackText.Text = "所有规则修改自动生效并保存";
+            SaveFeedbackText.Text = "修改自动生效";
             AppsFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-            AppsFeedbackText.Text = "修改自动生效并保存";
+            AppsFeedbackText.Text = "修改自动生效";
+            if (GeneralFeedbackText != null)
+            {
+                GeneralFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
+                GeneralFeedbackText.Text = "修改自动生效";
+            }
         };
 
         SourceInitialized += (_, _) =>
@@ -109,8 +128,17 @@ public partial class DashboardWindow : Window
         {
             Dispatcher.BeginInvoke(DispatcherPriority.Render, () => WindowAppearance.SetCloaked(this, false));
         };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && AppRulesModalOverlay.Visibility == Visibility.Visible && !RunningAppsPopup.IsOpen)
+            {
+                CloseAppRulesModal();
+                e.Handled = true;
+            }
+        };
         ThemeManager.ThemeChanged += OnThemeChanged;
         _coordinator.DisplayStateChanged += OnDisplayStateChanged;
+        _coordinator.Updater.StateChanged += OnUpdateStateChanged;
         StateChanged += (_, _) => UpdateAutoRefreshTimerState();
         IsVisibleChanged += (_, _) => UpdateAutoRefreshTimerState();
         Closing += (_, e) =>
@@ -130,8 +158,10 @@ public partial class DashboardWindow : Window
             _rulesFeedbackResetTimer.Stop();
             ThemeManager.ThemeChanged -= OnThemeChanged;
             _coordinator.DisplayStateChanged -= OnDisplayStateChanged;
+            _coordinator.Updater.StateChanged -= OnUpdateStateChanged;
         };
         LoadAllData();
+        ApplyUpdateStateToUi(_coordinator.Updater.LatestResult);
         UpdateAutoRefreshTimerState();
     }
 
@@ -167,10 +197,19 @@ public partial class DashboardWindow : Window
         }
     }
 
+    private void UpdateBrandLogo()
+    {
+        if (BrandLogoImage != null)
+        {
+            BrandLogoImage.Source = ThemeManager.IsCurrentlyDark ? DarkBrandLogo : LightBrandLogo;
+        }
+    }
+
     private void OnThemeChanged(bool isDark)
     {
         Dispatcher.BeginInvoke(() =>
         {
+            UpdateBrandLogo();
             HighlightThemeButtons();
             LoadStats();
             RebuildScheduleRows(ParseScheduleInputs() is { Count: > 0 } cur
@@ -187,6 +226,8 @@ public partial class DashboardWindow : Window
         {
             _coordinator.SetThemeMode(mode);
             HighlightThemeButtons();
+            string label = mode switch { "Light" => "日间", "Dark" => "夜间", _ => "自动（随日出日落）" };
+            ShowGeneralAutoSaveFeedback($"✓ 外观主题已切换为 {label}");
         }
     }
 
@@ -209,7 +250,7 @@ public partial class DashboardWindow : Window
         {
             case 1: NavDisplay.IsChecked = true; break;
             case 2: NavRules.IsChecked = true; break;
-            case 3: NavApps.IsChecked = true; break;
+            case 3: NavGeneral.IsChecked = true; break;
             default: NavStats.IsChecked = true; index = 0; break;
         }
         SwitchPage(index);
@@ -228,16 +269,17 @@ public partial class DashboardWindow : Window
     {
         if (PageStats == null) return;
 
+        CloseAppRulesModal();
         PageStats.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         PageDisplay.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         PageRules.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
-        PageApps.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        PageGeneral.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
 
         (PageTitleText.Text, PageSubtitleText.Text) = index switch
         {
             1 => ("亮度与色温", "外接屏 DDC/CI 硬件背光与全天平滑色温曲线"),
-            2 => ("护眼节律", "20-20-20 微远眺、每小时离屏长休与系统自启设置"),
-            3 => ("应用规则", "管理会议免打扰白名单与纯音乐背景音频忽略列表"),
+            2 => ("护眼节律", "20-20-20 微远眺、每小时离屏长休与智能场景免打扰"),
+            3 => ("通用设置", "外观主题、开机自启、版本更新与本地数据管理"),
             _ => ("用眼概览", "每日盯屏节奏、连续专注时长与休息达成率")
         };
 
@@ -249,9 +291,13 @@ public partial class DashboardWindow : Window
         {
             Dispatcher.BeginInvoke(RenderCurveCanvas);
         }
+        else if (index == 2)
+        {
+            RefreshAppRuleCountBadges();
+        }
         else if (index == 3)
         {
-            RebuildAppRuleChips();
+            ApplyUpdateStateToUi(_coordinator.Updater.LatestResult);
         }
         UpdateAutoRefreshTimerState();
     }
@@ -567,7 +613,6 @@ public partial class DashboardWindow : Window
         var pastGradBrush = ThemeManager.GetBrush("ChartBarPastGradientBrush");
         var trackBrush = ThemeManager.GetBrush("BgChartTrackBrush");
         var secondaryBrush = ThemeManager.GetBrush("TextSecondaryBrush");
-        var selectedTileBrush = ThemeManager.GetBrush("GlassSoftTileBrush");
         var hoverTileBrush = ThemeManager.GetBrush("NavHoverBgBrush");
 
         string[] weekDayNames = { "周日", "周一", "周二", "周三", "周四", "周五", "周六" };
@@ -578,7 +623,6 @@ public partial class DashboardWindow : Window
             string dateKey = colDate.ToString("yyyy-MM-dd");
             bool isToday = i == 0;
             bool isYesterday = i == 1;
-            bool isSelectedDate = colDate == _selectedDate;
 
             var day = weekDays.FirstOrDefault(x => x.Date == dateKey);
             int activeSec = day?.ActiveSeconds ?? 0;
@@ -600,16 +644,6 @@ public partial class DashboardWindow : Window
             ToolTipService.SetBetweenShowDelay(colCard, 0);
             ToolTipService.SetPlacement(colCard, System.Windows.Controls.Primitives.PlacementMode.Top);
 
-            DateTime capturedDate = colDate;
-            colCard.MouseEnter += (_, _) => colCard.Background = hoverTileBrush;
-            colCard.MouseLeave += (_, _) => colCard.Background = Brushes.Transparent;
-            colCard.MouseLeftButtonUp += (_, _) =>
-            {
-                _selectedDate = capturedDate;
-                _isDayView = true;
-                LoadStats();
-            };
-
             // Clean 2-row column: wide 32px rounded capsule + bottom day label (matching HTML Week view)
             var col = new Grid();
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -624,6 +658,16 @@ public partial class DashboardWindow : Window
                 VerticalAlignment = VerticalAlignment.Stretch,
                 Margin = new Thickness(0, 2, 0, 0),
                 ClipToBounds = true
+            };
+
+            DateTime capturedDate = colDate;
+            colCard.MouseEnter += (_, _) => colCard.Background = hoverTileBrush;
+            colCard.MouseLeave += (_, _) => colCard.Background = Brushes.Transparent;
+            colCard.MouseLeftButtonUp += (_, _) =>
+            {
+                _selectedDate = capturedDate;
+                _isDayView = true;
+                LoadStats();
             };
             if (activeSec > 0)
             {
@@ -748,13 +792,17 @@ public partial class DashboardWindow : Window
             BreakEndChimeCheck.IsChecked = s.PlayBreakEndChime;
             DndCheck.IsChecked = s.EnableMeetingAndFullscreenDnd;
             AutoStartCheck.IsChecked = s.AutoStartWithWindows;
+            AutoUpdateCheck.IsChecked = s.AutoCheckUpdates;
         }
         finally
         {
             _suppressRuleSliders = false;
         }
 
+        CurrentVersionText.Text = AppUpdateService.CurrentVersionLabel;
+        DataDirectoryPathText.Text = $"便携路径：{_coordinator.DataDirectory}";
         RebuildScheduleRows(DisplayScheduleCalculator.GetEffectiveSchedule(DateTime.Today, s));
+        RefreshAppRuleCountBadges();
         RebuildAppRuleChips();
     }
 
@@ -1249,7 +1297,14 @@ public partial class DashboardWindow : Window
             bool on = AutoStartCheck.IsChecked == true;
             s.AutoStartWithWindows = on;
             _coordinator.SaveSettings(s, applyDisplay: false);
-            ShowRulesAutoSaveFeedback(on ? "✓ 已自动保存：开启跟随 Windows 开机自启" : "✓ 已自动保存：关闭开机自启");
+            ShowGeneralAutoSaveFeedback(on ? "✓ 已自动保存：开启跟随 Windows 开机自启" : "✓ 已自动保存：关闭开机自启");
+        }
+        else if (ReferenceEquals(sender, AutoUpdateCheck))
+        {
+            bool on = AutoUpdateCheck.IsChecked == true;
+            s.AutoCheckUpdates = on;
+            _coordinator.SaveSettings(s, applyDisplay: false);
+            ShowGeneralAutoSaveFeedback(on ? "✓ 已开启每日静默检查更新" : "✓ 已关闭自动检查更新（仅手动检查）");
         }
 
         LoadSidebarMonitor();
@@ -1358,6 +1413,15 @@ public partial class DashboardWindow : Window
         _rulesFeedbackResetTimer.Start();
     }
 
+    private void ShowGeneralAutoSaveFeedback(string text)
+    {
+        if (GeneralFeedbackText == null) return;
+        GeneralFeedbackText.Foreground = ThemeManager.GetBrush("AccentBrush");
+        GeneralFeedbackText.Text = text;
+        _rulesFeedbackResetTimer.Stop();
+        _rulesFeedbackResetTimer.Start();
+    }
+
     private void ShowAppsAutoSaveFeedback(string text)
     {
         AppsFeedbackText.Foreground = ThemeManager.GetBrush("AccentBrush");
@@ -1376,11 +1440,219 @@ public partial class DashboardWindow : Window
         return procName;
     }
 
+    private void RefreshAppRuleCountBadges()
+    {
+        if (ManageMeetingAppsBtn != null)
+        {
+            ManageMeetingAppsBtn.Content = $"名单 ({_coordinator.Settings.MeetingProcessNames.Count}) ›";
+        }
+        if (ManageMusicAppsBtn != null)
+        {
+            ManageMusicAppsBtn.Content = $"名单 ({_coordinator.Settings.IgnoredMusicProcessNames.Count}) ›";
+        }
+    }
+
     private void RebuildAppRuleChips()
     {
-        if (MeetingChipsPanel == null || MusicChipsPanel == null) return;
-        PopulateChipPanel(MeetingChipsPanel, _coordinator.Settings.MeetingProcessNames, isMeeting: true);
-        PopulateChipPanel(MusicChipsPanel, _coordinator.Settings.IgnoredMusicProcessNames, isMeeting: false);
+        RefreshAppRuleCountBadges();
+        if (ModalChipsPanel == null || AppRulesModalOverlay == null || AppRulesModalOverlay.Visibility != Visibility.Visible) return;
+        var items = _appPickerTargetIsMeeting
+            ? _coordinator.Settings.MeetingProcessNames
+            : _coordinator.Settings.IgnoredMusicProcessNames;
+        PopulateChipPanel(ModalChipsPanel, items, isMeeting: _appPickerTargetIsMeeting);
+    }
+
+    private void OnOpenAppRulesModalClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string targetTag }) return;
+        _appPickerTargetIsMeeting = string.Equals(targetTag, "Meeting", StringComparison.OrdinalIgnoreCase);
+        AppRulesModalTitle.Text = _appPickerTargetIsMeeting ? "会议与免打扰应用" : "忽略背景音频（纯音乐软件）";
+        AppRulesModalSub.Text = _appPickerTargetIsMeeting
+            ? "前台或语音会议期间自动静默延后远眺提醒"
+            : "后台听歌时不阻止离座休息判定（非前台浏览器背景音频也会自动忽略）";
+        PickModalAppBtn.Tag = _appPickerTargetIsMeeting ? "Meeting" : "Music";
+        AppRulesModalOverlay.Visibility = Visibility.Visible;
+        RebuildAppRuleChips();
+    }
+
+    private void OnCloseAppRulesModalClick(object sender, RoutedEventArgs e) => CloseAppRulesModal();
+    private void OnCloseAppRulesModalScrimClick(object sender, MouseButtonEventArgs e) => CloseAppRulesModal();
+
+    private void CloseAppRulesModal()
+    {
+        if (RunningAppsPopup != null) RunningAppsPopup.IsOpen = false;
+        if (AppRulesModalOverlay != null) AppRulesModalOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnResetCurrentModalAppsClick(object sender, RoutedEventArgs e)
+    {
+        var s = _coordinator.Settings;
+        if (_appPickerTargetIsMeeting)
+        {
+            s.MeetingProcessNames = AppSettings.CreateDefaultMeetingProcesses();
+            _coordinator.SaveSettings(s, applyDisplay: false);
+            RebuildAppRuleChips();
+            ShowAppsAutoSaveFeedback("✓ 已恢复默认会议/免打扰应用");
+        }
+        else
+        {
+            s.IgnoredMusicProcessNames = AppSettings.CreateDefaultMusicProcesses();
+            _coordinator.SaveSettings(s, applyDisplay: false);
+            RebuildAppRuleChips();
+            ShowAppsAutoSaveFeedback("✓ 已恢复默认纯音乐忽略列表");
+        }
+    }
+
+    // --- Version & In-App Self-Updater UI ---
+    private bool _isUpdateBusy;
+
+    public void TriggerManualUpdateCheck()
+    {
+        if (_isUpdateBusy) return;
+        _ = RunUpdateCheckAsync();
+    }
+
+    private void OnUpdateStateChanged(UpdateCheckResult result)
+    {
+        Dispatcher.BeginInvoke(() => ApplyUpdateStateToUi(result));
+    }
+
+    private void ApplyUpdateStateToUi(UpdateCheckResult result)
+    {
+        if (UpdateStatusText == null || UpdateActionBtn == null) return;
+
+        bool hasUpdate = result.Status == UpdateCheckStatus.UpdateAvailable && result.Release != null;
+        if (NavGeneralUpdateDot != null)
+        {
+            NavGeneralUpdateDot.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        UpdateStatusText.Text = result.Status == UpdateCheckStatus.Idle
+            ? "基于 GitHub Releases · 便携单文件原地热更新"
+            : result.Message;
+        UpdateStatusText.Foreground = hasUpdate || result.Status == UpdateCheckStatus.UpToDate
+            ? ThemeManager.GetBrush("AccentBrush")
+            : ThemeManager.GetBrush("TextMutedBrush");
+
+        if (hasUpdate && result.Release != null)
+        {
+            UpdateActionBtn.Style = (Style)FindResource("PrimaryPillButton");
+            UpdateActionBtn.Content = $"更新至 {result.Release.TagName}";
+            UpdateActionBtn.IsEnabled = !_isUpdateBusy;
+            UpdateSummaryText.Text = result.Release.Summary;
+            UpdateDetailPanel.Visibility = Visibility.Visible;
+            UpdateProgressTrack.Visibility = Visibility.Collapsed;
+        }
+        else if (result.Status == UpdateCheckStatus.Downloading || result.Status == UpdateCheckStatus.ReadyToRestart)
+        {
+            UpdateActionBtn.Style = (Style)FindResource("SubtlePillButton");
+            UpdateActionBtn.Content = result.Status == UpdateCheckStatus.ReadyToRestart ? "正在重启…" : "下载中…";
+            UpdateActionBtn.IsEnabled = false;
+            UpdateDetailPanel.Visibility = Visibility.Visible;
+            UpdateProgressTrack.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UpdateActionBtn.Style = (Style)FindResource("SubtlePillButton");
+            UpdateActionBtn.Content = result.Status == UpdateCheckStatus.Checking ? "检查中…" : "检查更新";
+            UpdateActionBtn.IsEnabled = result.Status != UpdateCheckStatus.Checking && !_isUpdateBusy;
+            UpdateDetailPanel.Visibility = Visibility.Collapsed;
+            UpdateProgressTrack.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void OnUpdateActionClick(object sender, RoutedEventArgs e)
+    {
+        if (_isUpdateBusy) return;
+        var current = _coordinator.Updater.LatestResult;
+        if (current.Status == UpdateCheckStatus.UpdateAvailable && current.Release != null)
+        {
+            await DownloadAndInstallUpdateAsync(current.Release);
+        }
+        else
+        {
+            await RunUpdateCheckAsync();
+        }
+    }
+
+    private async Task RunUpdateCheckAsync()
+    {
+        _isUpdateBusy = true;
+        try
+        {
+            await _coordinator.Updater.CheckForUpdatesAsync();
+            _coordinator.MarkUpdateCheckedNow();
+        }
+        finally
+        {
+            _isUpdateBusy = false;
+            ApplyUpdateStateToUi(_coordinator.Updater.LatestResult);
+        }
+    }
+
+    private async Task DownloadAndInstallUpdateAsync(UpdateReleaseInfo release)
+    {
+        _isUpdateBusy = true;
+        UpdateDetailPanel.Visibility = Visibility.Visible;
+        UpdateProgressTrack.Visibility = Visibility.Visible;
+        UpdateProgressFill.Width = 0;
+
+        var progress = new Progress<double>(ratio =>
+        {
+            double trackW = UpdateProgressTrack.ActualWidth > 0 ? UpdateProgressTrack.ActualWidth : 580;
+            UpdateProgressFill.Width = Math.Clamp(ratio, 0.0, 1.0) * trackW;
+            UpdateStatusText.Text = $"正在下载 {release.TagName}… {(int)Math.Round(ratio * 100)}%";
+        });
+
+        try
+        {
+            var (ok, stagedPath, errMsg) = await _coordinator.Updater.DownloadUpdateAsync(release, progress);
+            if (!ok || string.IsNullOrWhiteSpace(stagedPath))
+            {
+                UpdateStatusText.Foreground = ThemeManager.GetBrush("WarmAccentBrush");
+                UpdateStatusText.Text = errMsg;
+                UpdateProgressTrack.Visibility = Visibility.Collapsed;
+                UpdateActionBtn.Style = (Style)FindResource("SubtlePillButton");
+                UpdateActionBtn.Content = "重试更新";
+                UpdateActionBtn.IsEnabled = true;
+                return;
+            }
+
+            // Flush all active telemetry & settings cleanly before atomic exe swap and restart
+            _coordinator.FlushBeforeExit();
+            if (AppUpdateService.LaunchAtomicSwapAndRestart(stagedPath))
+            {
+                _allowRealClose = true;
+                Application.Current.Shutdown();
+            }
+            else
+            {
+                UpdateStatusText.Foreground = ThemeManager.GetBrush("WarmAccentBrush");
+                UpdateStatusText.Text = "无法启动更新替换脚本，请前往 Releases 手动覆盖 FarSight.exe";
+                UpdateActionBtn.IsEnabled = true;
+            }
+        }
+        finally
+        {
+            _isUpdateBusy = false;
+        }
+    }
+
+    private void OnOpenReleasesClick(object sender, RoutedEventArgs e)
+    {
+        string url = _coordinator.Updater.LatestResult.Release?.HtmlUrl ?? AppUpdateService.ReleasesUrl;
+        OpenUrlSafe(url);
+    }
+
+    private void OnOpenRepoClick(object sender, RoutedEventArgs e) => OpenUrlSafe(AppUpdateService.RepoUrl);
+
+    private static void OpenUrlSafe(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+        }
+        catch { }
     }
 
     private void PopulateChipPanel(WrapPanel panel, List<string> items, bool isMeeting)
@@ -1498,26 +1770,20 @@ public partial class DashboardWindow : Window
         }
     }
 
+    public void OpenAppRulesModalForDiag(bool isMeeting)
+    {
+        _appPickerTargetIsMeeting = isMeeting;
+        AppRulesModalTitle.Text = isMeeting ? "会议与免打扰应用" : "忽略背景音频（纯音乐软件）";
+        AppRulesModalSub.Text = isMeeting
+            ? "前台或语音会议期间自动静默延后远眺提醒"
+            : "后台听歌时不阻止离座休息判定（非前台浏览器背景音频也会自动忽略）";
+        PickModalAppBtn.Tag = isMeeting ? "Meeting" : "Music";
+        AppRulesModalOverlay.Visibility = Visibility.Visible;
+        RebuildAppRuleChips();
+    }
+
     private bool _appPickerTargetIsMeeting = true;
     private IReadOnlyList<string> _cachedRunningApps = Array.Empty<string>();
-
-    private void OnResetMeetingAppsClick(object sender, RoutedEventArgs e)
-    {
-        var s = _coordinator.Settings;
-        s.MeetingProcessNames = AppSettings.CreateDefaultMeetingProcesses();
-        _coordinator.SaveSettings(s, applyDisplay: false);
-        RebuildAppRuleChips();
-        ShowAppsAutoSaveFeedback("✓ 已恢复默认会议/免打扰应用");
-    }
-
-    private void OnResetMusicAppsClick(object sender, RoutedEventArgs e)
-    {
-        var s = _coordinator.Settings;
-        s.IgnoredMusicProcessNames = AppSettings.CreateDefaultMusicProcesses();
-        _coordinator.SaveSettings(s, applyDisplay: false);
-        RebuildAppRuleChips();
-        ShowAppsAutoSaveFeedback("✓ 已恢复默认纯音乐忽略列表");
-    }
 
     private void OnOpenRunningAppsPickerClick(object sender, RoutedEventArgs e)
     {

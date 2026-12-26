@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using FarSight.App.Helpers;
 using FarSight.App.Services;
 using FarSight.App.Views;
+using FarSight.Core.Engine;
 using FarSight.Core.Models;
 using Forms = System.Windows.Forms;
 
@@ -45,7 +46,23 @@ public partial class App : Application
             return;
         }
 
+        // Clean mutex handoff when relaunched by our zero-script NTFS in-place self-updater
+        string? waitPidArg = e.Args.FirstOrDefault(a => a.StartsWith("--wait-pid=", StringComparison.OrdinalIgnoreCase));
+        if (waitPidArg != null && int.TryParse(waitPidArg["--wait-pid=".Length..], out int prevPid) && prevPid > 0)
+        {
+            try
+            {
+                using var prev = System.Diagnostics.Process.GetProcessById(prevPid);
+                prev.WaitForExit(8000);
+            }
+            catch { }
+        }
+
         _singleInstanceMutex = new Mutex(initiallyOwned: true, MutexName, out bool createdNew);
+        if (!createdNew && waitPidArg != null)
+        {
+            try { createdNew = _singleInstanceMutex.WaitOne(3000); } catch (AbandonedMutexException) { createdNew = true; }
+        }
         if (!createdNew)
         {
             MessageBox.Show("FarSight 已在系统托盘后台运行。", "FarSight", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -62,6 +79,7 @@ public partial class App : Application
         SessionEnding += (_, _) => SafeCleanup();
 
         _coordinator = new AppCoordinator();
+        AppUpdateService.CleanupPreviousUpdateArtifacts();
         ThemeManager.ApplyTheme(_coordinator.Settings.ThemeMode);
         _coordinator.ThemeModeChanged += mode => Dispatcher.BeginInvoke(() => ThemeManager.ApplyTheme(mode));
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
@@ -123,6 +141,24 @@ public partial class App : Application
             }
         };
         warmupTimer.Start();
+
+        // Silent daily background update check (15s after launch, at most once per 24h, zero popup)
+        var updateCheckTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(15) };
+        updateCheckTimer.Tick += (_, _) =>
+        {
+            updateCheckTimer.Stop();
+            if (_coordinator == null) return;
+            var s = _coordinator.Settings;
+            if (VersionComparer.ShouldRunDailyAutoCheck(s.AutoCheckUpdates, s.LastUpdateCheckUtc, DateTimeOffset.UtcNow))
+            {
+                _ = Task.Run(async () =>
+                {
+                    await _coordinator.Updater.CheckForUpdatesAsync().ConfigureAwait(false);
+                    _coordinator.MarkUpdateCheckedNow();
+                });
+            }
+        };
+        updateCheckTimer.Start();
     }
 
     private void InitializeTrayIcon()
@@ -133,6 +169,11 @@ public partial class App : Application
         menu.Items.Add("暂停 / 继续护眼", null, (_, _) => Dispatcher.BeginInvoke(() => _coordinator?.TogglePause()));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("用眼统计与设置", null, (_, _) => Dispatcher.BeginInvoke(() => OpenDashboard(0)));
+        menu.Items.Add($"检查更新 ({AppUpdateService.CurrentVersionLabel})", null, (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            OpenDashboard(3);
+            _dashboardWindow?.TriggerManualUpdateCheck();
+        }));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("退出 FarSight", null, (_, _) => Dispatcher.BeginInvoke(ShutdownApp));
 
@@ -329,8 +370,14 @@ public partial class App : Application
             long tTabSwitch2 = sw.ElapsedMilliseconds;
             DoEvents();
             SaveWindowSnapshot(dashDay, Path.Combine(diagDir, "dash_day_2.png"));
+            dashDay.OpenAppRulesModalForDiag(isMeeting: true); DoEvents();
+            SaveWindowSnapshot(dashDay, Path.Combine(diagDir, "dash_day_2_modal.png"));
             dashDay.SelectTab(3); DoEvents();
             SaveWindowSnapshot(dashDay, Path.Combine(diagDir, "dash_day_3.png"));
+
+            // Live verification of GitHub Releases updater API check (non-destructive read-only GET)
+            var updRes = coordinator.Updater.CheckForUpdatesAsync().GetAwaiter().GetResult();
+            logLines.Add($"UpdaterCheck: Current={AppUpdateService.CurrentVersionLabel} Status={updRes.Status} Msg={updRes.Message} Tag={updRes.Release?.TagName ?? "-"}");
 
             // Switch live to Warm Night Mode on the SAME open DashboardWindow to test instant hot-swap!
             sw.Restart();

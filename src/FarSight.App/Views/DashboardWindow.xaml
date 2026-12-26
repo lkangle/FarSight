@@ -64,9 +64,11 @@
                     <!-- Brand Header -->
                     <StackPanel Margin="4,0,0,20" Background="Transparent" MouseLeftButtonDown="OnTitleBarDrag">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Image Source="pack://application:,,,/Assets/FarSight.ico"
+                            <Image x:Name="BrandLogoImage"
+                                   Source="pack://application:,,,/Assets/FarSight.png"
                                    Width="32" Height="32"
                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                   SnapsToDevicePixels="True"
                                    Margin="0,0,10,0"/>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="FarSight" FontSize="15.5" FontWeight="SemiBold"/>
@@ -98,11 +100,14 @@
                             </StackPanel>
                         </RadioButton>
 
-                        <RadioButton x:Name="NavApps" GroupName="MainNav" Style="{StaticResource SidebarNavItem}" Checked="OnNavChecked" Tag="3">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="M2.5,2.5 L7,2.5 L7,7 L2.5,7 Z M9,2.5 L13.5,2.5 L13.5,7 L9,7 Z M2.5,9 L7,9 L7,13.5 L2.5,13.5 Z M9,9 L13.5,9 L13.5,13.5 L9,13.5 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.4" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="应用规则" VerticalAlignment="Center"/>
-                            </StackPanel>
+                        <RadioButton x:Name="NavGeneral" GroupName="MainNav" Style="{StaticResource SidebarNavItem}" Checked="OnNavChecked" Tag="3">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M8,5.2 A2.8,2.8 0 1 1 7.99,5.2 M8,1.5 L8,3.2 M8,12.8 L8,14.5 M1.5,8 L3.2,8 M12.8,8 L14.5,8 M3.4,3.4 L4.6,4.6 M11.4,11.4 L12.6,12.6 M12.6,3.4 L11.4,4.6 M4.6,11.4 L3.4,12.6" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.45" StrokeStartLineCap="Round" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="通用设置" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Ellipse x:Name="NavGeneralUpdateDot" Width="7" Height="7" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="发现新版本"/>
+                            </Grid>
                         </RadioButton>
                     </StackPanel>
 
@@ -183,7 +188,9 @@
                         <Border Background="{DynamicResource HeroCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="15,11" Margin="7,0,0,0">
                             <StackPanel>
                                 <TextBlock x:Name="KpiOpticalTitle" Text="当前光学状态" FontSize="11" Foreground="{DynamicResource HeroTextMutedBrush}" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock x:Name="KpiOpticalState" Text="52% · 强度 23%" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource HeroTextPrimaryBrush}" Margin="0,5,0,3" TextTrimming="CharacterEllipsis"/>
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Height="28" Margin="0,4,0,2">
+                                    <TextBlock x:Name="KpiOpticalState" Text="52% · 强度 23%" FontSize="17.5" Foreground="{DynamicResource HeroTextPrimaryBrush}"/>
+                                </Viewbox>
                                 <TextBlock x:Name="KpiNightHigh" Text="夜间高亮：0m" FontSize="10.5" Foreground="{DynamicResource HeroTextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
@@ -244,7 +251,7 @@
                                     </Border>
 
                                     <!-- Fixed-Width Day / Week Segmented Switcher (84x30, crisp uniform 4-sided border) -->
-                                    <Border Background="{DynamicResource GlassSoftTileBrush}"
+                                    <Border Background="{DynamicResource SegmentTrackBgBrush}"
                                             BorderBrush="{DynamicResource ButtonBorderBrush}"
                                             BorderThickness="1"
                                             CornerRadius="10"
@@ -541,40 +548,79 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Card 2: System Preferences (4 airy, crisp rows) -->
+                    <!-- Card 2: Reminder Chime & Smart Context Rules (Pure Eye-Care Behavior) -->
                     <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="系统偏好" FontSize="13.5" Margin="0,0,0,8"/>
+                            <TextBlock Text="提醒与智能场景" FontSize="13.5" Margin="0,0,0,10"/>
 
-                            <Grid Margin="0,0,0,9">
+                            <Grid Margin="0,0,0,11">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="休息结束轻音" FontSize="12.5"/>
-                                    <TextBlock Text="远眺或长休自然结束时轻响一声" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="远眺或长休自然结束时轻响一声柔音" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Button Content="试听" ToolTip="试听休息结束轻音" Style="{StaticResource SubtlePillButton}" Padding="10,3.5" FontSize="11" Margin="0,0,10,0" Click="OnPreviewChimeClick"/>
+                                    <Button Content="试听" ToolTip="试听休息结束轻音" Style="{StaticResource SubtlePillButton}" Padding="10,4" FontSize="11" Margin="0,0,10,0" Click="OnPreviewChimeClick"/>
                                     <CheckBox x:Name="BreakEndChimeCheck" Style="{StaticResource ModernToggleSwitch}" Click="OnInstantToggleClick"/>
                                 </StackPanel>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,11"/>
 
-                            <Grid Margin="0,0,0,9">
-                                <StackPanel>
+                            <Grid Margin="0,0,0,11">
+                                <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="会议与全屏免打扰" FontSize="12.5"/>
-                                    <TextBlock Text="会议或全屏视频期间静默延后" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="会议或全屏视频期间自动静默延后提醒" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
-                                <CheckBox x:Name="DndCheck" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Right" Click="OnInstantToggleClick"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button x:Name="ManageMeetingAppsBtn" Content="名单 (9) ›" ToolTip="管理会议与免打扰应用列表" Style="{StaticResource SubtlePillButton}" Padding="10,4" FontSize="11" Margin="0,0,10,0" Click="OnOpenAppRulesModalClick" Tag="Meeting"/>
+                                    <CheckBox x:Name="DndCheck" Style="{StaticResource ModernToggleSwitch}" Click="OnInstantToggleClick"/>
+                                </StackPanel>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,11"/>
 
-                            <Grid Margin="0,0,0,9">
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="后台纯音乐不阻止休息" FontSize="12.5"/>
+                                    <TextBlock Text="忽略纯音乐软件背景音频，离座仍正常判定休息" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                </StackPanel>
+                                <Button x:Name="ManageMusicAppsBtn" Content="名单 (18) ›" ToolTip="管理纯音乐软件忽略列表" Style="{StaticResource SubtlePillButton}" Padding="10,4" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnOpenAppRulesModalClick" Tag="Music"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Clean Auto-Save Footer Row -->
+                    <Grid Grid.Row="2" Margin="2,0,2,0">
+                        <TextBlock Text="点击「名单」可搜索运行中应用或浏览本地 .exe" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="SaveFeedbackText"
+                                   Text="修改自动生效"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+                </Grid>
+
+                <!-- PAGE 3: General Settings, Version & Self-Updater -->
+                <Grid x:Name="PageGeneral" Grid.Row="1" Margin="0,12,0,0" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Card 1: Appearance & Startup -->
+                    <Border Grid.Row="0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,13" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="外观与启动" FontSize="13.5" Margin="0,0,0,10"/>
+
+                            <Grid Margin="0,0,0,11">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="外观主题" FontSize="12.5"/>
                                     <TextBlock Text="随日出日落自动切换（深色系统优先）" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
-                                <Border Background="{DynamicResource GlassSoftTileBrush}"
+                                <Border Background="{DynamicResource SegmentTrackBgBrush}"
                                         BorderBrush="{DynamicResource ButtonBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="10"
@@ -591,221 +637,210 @@
                                 </Border>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,11"/>
 
                             <Grid>
-                                <StackPanel>
+                                <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="开机自动启动" FontSize="12.5"/>
-                                    <TextBlock Text="开机后静默常驻系统托盘" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="开机后静默常驻系统托盘，不弹主窗口" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="AutoStartCheck" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Right" Click="OnInstantToggleClick"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <!-- Clean Auto-Save Footer Row -->
-                    <Grid Grid.Row="2" Margin="2,0,2,0">
-                        <Button Content="打开本地日志目录"
-                                Foreground="{DynamicResource TextMutedBrush}"
-                                FontSize="11.5"
-                                Cursor="Hand"
-                                FocusVisualStyle="{x:Null}"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center"
-                                Click="OnOpenDataFolderClick">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="Transparent" Padding="2,4">
-                                        <ContentPresenter VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
-                        <TextBlock x:Name="SaveFeedbackText"
-                                   Text="修改自动生效"
-                                   FontSize="11.5"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"/>
-                    </Grid>
-                </Grid>
-
-                <!-- PAGE 3: Visual App Rules Manager (Clean chip cards + Unified App Picker) -->
-                <Grid x:Name="PageApps" Grid.Row="1" Margin="0,12,0,0" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <!-- Card 1: Meeting & DND Apps -->
-                    <Border Grid.Row="0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,14" Margin="0,0,0,12">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <!-- Card 2: Version & In-App Self-Updater -->
+                    <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,13" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                                    <TextBlock Text="会议与免打扰应用" FontSize="13.5"/>
-                                    <TextBlock Text="前台或会议期间自动静默延后提醒" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="版本与更新" FontSize="13.5"/>
+                                        <Border Background="{DynamicResource GlassSoftTileBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="CurrentVersionText" Text="v0.0.6" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="UpdateStatusText" Text="基于 GitHub Releases · 便携单文件自动热更新" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
+
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="恢复默认"
-                                            Foreground="{DynamicResource TextMutedBrush}"
-                                            FontSize="11"
-                                            Cursor="Hand"
-                                            FocusVisualStyle="{x:Null}"
-                                            Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            Click="OnResetMeetingAppsClick">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="Transparent" Padding="4,4">
-                                                    <ContentPresenter/>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                    <Button x:Name="PickMeetingAppBtn"
-                                            Content="+ 添加应用"
-                                            Style="{StaticResource SubtlePillButton}"
-                                            Padding="12,5.5" FontSize="11.5"
-                                            Click="OnOpenRunningAppsPickerClick"
-                                            Tag="Meeting"/>
+                                    <Button x:Name="OpenReleasesBtn" Content="前往 Releases" Style="{StaticResource SubtlePillButton}" Padding="10,5" FontSize="11" Margin="0,0,8,0" Click="OnOpenReleasesClick"/>
+                                    <Button x:Name="UpdateActionBtn" Content="检查更新" Style="{StaticResource SubtlePillButton}" Padding="12,5" FontSize="11.5" Click="OnUpdateActionClick"/>
                                 </StackPanel>
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="10,9">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                    <WrapPanel x:Name="MeetingChipsPanel" Orientation="Horizontal"/>
-                                </ScrollViewer>
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Card 2: Pure Music Apps (Background Audio Ignored) -->
-                    <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,14" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <Grid Grid.Row="0" Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
-                                    <TextBlock Text="忽略背景音频（纯音乐软件）" FontSize="13.5"/>
-                                    <TextBlock Text="后台听歌不阻止离座判定" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            <!-- Collapsible Release Notes + Download Progress Strip -->
+                            <Border x:Name="UpdateDetailPanel" Visibility="Collapsed" Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="11" Padding="12,8" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock x:Name="UpdateSummaryText" Text="" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis"/>
+                                    <Grid x:Name="UpdateProgressTrack" Height="5" Margin="0,7,0,0" Visibility="Collapsed">
+                                        <Border Background="{DynamicResource SliderTrackBrush}" CornerRadius="2.5"/>
+                                        <Border x:Name="UpdateProgressFill" Background="{DynamicResource AccentBrush}" CornerRadius="2.5" HorizontalAlignment="Left" Width="0"/>
+                                    </Grid>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="恢复默认"
-                                            Foreground="{DynamicResource TextMutedBrush}"
-                                            FontSize="11"
-                                            Cursor="Hand"
-                                            FocusVisualStyle="{x:Null}"
-                                            Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            Click="OnResetMusicAppsClick">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="Transparent" Padding="4,4">
-                                                    <ContentPresenter/>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                    <Button x:Name="PickMusicAppBtn"
-                                            Content="+ 添加应用"
-                                            Style="{StaticResource SubtlePillButton}"
-                                            Padding="12,5.5" FontSize="11.5"
-                                            Click="OnOpenRunningAppsPickerClick"
-                                            Tag="Music"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <Border Grid.Row="1" Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="10,9">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                    <WrapPanel x:Name="MusicChipsPanel" Orientation="Horizontal"/>
-                                </ScrollViewer>
                             </Border>
-                        </Grid>
-                    </Border>
 
-                    <!-- Unified Application Picker Popup (Running Apps + Search/Custom + Browse .exe) -->
-                    <Popup x:Name="RunningAppsPopup"
-                           StaysOpen="False"
-                           AllowsTransparency="True"
-                           Placement="Bottom"
-                           HorizontalOffset="-168"
-                           VerticalOffset="6"
-                           PopupAnimation="None">
-                        <Border Background="{DynamicResource BgCardBrush}"
-                                BorderBrush="{DynamicResource ButtonBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="14"
-                                Padding="12,10"
-                                Width="278"
-                                MaxHeight="310">
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,10"/>
+
                             <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock x:Name="RunningAppsPopupTitle" Text="选择要添加的应用" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,0,0,8"/>
-
-                                <!-- Search running apps or press Enter to add custom name -->
-                                <Grid Grid.Row="1" Margin="0,0,0,8">
-                                    <TextBox x:Name="AppPickerSearchBox" Style="{StaticResource DarkTextBox}" Padding="10,3" MinHeight="30" Height="30" TextChanged="OnAppPickerSearchChanged" KeyDown="OnAppPickerSearchKeyDown"/>
-                                    <TextBlock x:Name="AppPickerSearchPlaceholder" Text="搜索运行中应用，或输入名称回车" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="13,0,0,0" IsHitTestVisible="False"/>
-                                </Grid>
-
-                                <ScrollViewer Grid.Row="2" MaxHeight="170" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                    <StackPanel x:Name="RunningAppsListPanel"/>
-                                </ScrollViewer>
-
-                                <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
-                                    <Button Content="浏览选择本地 .exe 程序..."
-                                            Style="{StaticResource SubtlePillButton}"
-                                            Padding="10,5.5" FontSize="11.5"
-                                            Click="OnBrowseExeAppClick"/>
-                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="每日自动检查更新" FontSize="12.5"/>
+                                    <TextBlock Text="每天启动后静默检查一次，发现新版仅亮提示点不弹窗" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                </StackPanel>
+                                <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Right" Click="OnInstantToggleClick"/>
                             </Grid>
-                        </Border>
-                    </Popup>
+                        </StackPanel>
+                    </Border>
 
-                    <!-- Clean Auto-Save Footer Row -->
-                    <Grid Grid.Row="2" Margin="2,2,2,0">
-                        <TextBlock Text="点击标签 × 可移除" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="AppsFeedbackText" Text="修改自动生效" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    <!-- Card 3: Local Data & Project Links -->
+                    <Border Grid.Row="2" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="18,13" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="本地数据与隐私" FontSize="13"/>
+                                <TextBlock x:Name="DataDirectoryPathText" Text="所有配置与按月统计均本地明文存储于 data/ 目录" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="打开数据目录" Style="{StaticResource SubtlePillButton}" Padding="10,5" FontSize="11" Margin="0,0,8,0" Click="OnOpenDataFolderClick"/>
+                                <Button Content="GitHub 仓库" Style="{StaticResource SubtlePillButton}" Padding="10,5" FontSize="11" Click="OnOpenRepoClick"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Footer Row -->
+                    <Grid Grid.Row="3" VerticalAlignment="Bottom" Margin="2,0,2,0">
+                        <TextBlock Text="100% 本地隐私 · 零遥测上传 · 便携拷走即迁移" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="GeneralFeedbackText" Text="修改自动生效" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                 </Grid>
             </Grid>
+            </Grid>
+
+            <!-- In-Window Liquid Glass Modal for Managing Meeting DND / Pure Music App Lists -->
+            <Grid x:Name="AppRulesModalOverlay" Visibility="Collapsed" Panel.ZIndex="50">
+                <Border Background="#7A000000" MouseLeftButtonDown="OnCloseAppRulesModalScrimClick"/>
+                <Border Background="{DynamicResource ReminderPillBgBrush}"
+                        BorderBrush="{DynamicResource ButtonBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="20"
+                        Padding="20,16"
+                        Width="580"
+                        Height="390"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <TextBlock x:Name="AppRulesModalTitle" Text="会议与免打扰应用" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="AppRulesModalSub" Text="前台或会议期间自动静默延后提醒" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="恢复默认"
+                                        Foreground="{DynamicResource TextMutedBrush}"
+                                        FontSize="11.5"
+                                        Cursor="Hand"
+                                        FocusVisualStyle="{x:Null}"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Click="OnResetCurrentModalAppsClick">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent" Padding="5,4">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                                <Button x:Name="PickModalAppBtn"
+                                        Content="+ 添加应用"
+                                        Style="{StaticResource SubtlePillButton}"
+                                        Padding="11,5" FontSize="11.5"
+                                        Margin="0,0,8,0"
+                                        Click="OnOpenRunningAppsPickerClick"/>
+                                <Button Content="✕"
+                                        Style="{StaticResource SubtlePillButton}"
+                                        Width="28" Height="28" Padding="0" FontSize="11.5"
+                                        Click="OnCloseAppRulesModalClick"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Grid.Row="1" Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="14" Padding="12,10">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <WrapPanel x:Name="ModalChipsPanel" Orientation="Horizontal"/>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Unified Application Picker Popup anchored to "+ 添加应用" -->
+                        <Popup x:Name="RunningAppsPopup"
+                               StaysOpen="False"
+                               AllowsTransparency="True"
+                               Placement="Bottom"
+                               HorizontalOffset="-160"
+                               VerticalOffset="6"
+                               PopupAnimation="None">
+                            <Border Background="{DynamicResource BgCardBrush}"
+                                    BorderBrush="{DynamicResource ButtonBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="14"
+                                    Padding="12,10"
+                                    Width="278"
+                                    MaxHeight="300">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock x:Name="RunningAppsPopupTitle" Text="选择要添加的应用" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Margin="2,0,0,8"/>
+
+                                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                                        <TextBox x:Name="AppPickerSearchBox" Style="{StaticResource DarkTextBox}" Padding="10,3" MinHeight="30" Height="30" TextChanged="OnAppPickerSearchChanged" KeyDown="OnAppPickerSearchKeyDown"/>
+                                        <TextBlock x:Name="AppPickerSearchPlaceholder" Text="搜索运行中应用，或输入名称回车" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="13,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+
+                                    <ScrollViewer Grid.Row="2" MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="RunningAppsListPanel"/>
+                                    </ScrollViewer>
+
+                                    <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                                        <Button Content="浏览选择本地 .exe 程序..."
+                                                Style="{StaticResource SubtlePillButton}"
+                                                Padding="10,5.5" FontSize="11.5"
+                                                Click="OnBrowseExeAppClick"/>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Popup>
+
+                        <Grid Grid.Row="2" Margin="2,10,2,0">
+                            <TextBlock Text="点击标签 × 可移除 · 按 Esc 或点空白处关闭" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="AppsFeedbackText" Text="修改自动生效" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </Border>

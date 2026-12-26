@@ -86,6 +86,7 @@ public sealed class AppCoordinator : IDisposable
     public event Action<string>? ThemeModeChanged;
 
     public AppSettings Settings => _settings;
+    public AppUpdateService Updater { get; } = new();
     public EngineStatus CurrentStatus => _engine.CurrentStatus;
     public int CurrentBrightness => _displayController.CurrentBrightness;
     public int CurrentKelvin => _displayController.CurrentKelvin;
@@ -277,6 +278,22 @@ public sealed class AppCoordinator : IDisposable
         _settings.ThemeMode = themeMode;
         SaveSettingsAsync();
         ThemeModeChanged?.Invoke(themeMode);
+    }
+
+    public void MarkUpdateCheckedNow()
+    {
+        _settings.LastUpdateCheckUtc = DateTimeOffset.UtcNow;
+        SaveSettingsAsync();
+    }
+
+    public void FlushBeforeExit()
+    {
+        lock (_tickLock)
+        {
+            _engine.FlushOpenStreak();
+            _telemetryStore.EndActiveProcessSession();
+        }
+        try { _settingsRepo.Save(_settings); } catch { }
     }
 
     private void SaveSettingsAsync()

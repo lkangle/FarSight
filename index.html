@@ -56,11 +56,17 @@
     --spotlight: rgba(255, 145, 102, 0.12);
     --grid-line: rgba(255, 255, 255, 0.035);
     --switch-off: rgba(255, 255, 255, 0.16);
+    --logo-sky-1: #1E171D;
+    --logo-sky-2: #38221D;
+    --logo-sky-3: #5A2F21;
   }
 
   [data-theme="light"] {
     /* Day Mode (Alabaster Mist + Pure Frosted White Glass + High-Contrast Tactile Controls) */
     --bg-canvas: #ebe7e0;
+    --logo-sky-1: #DFC4B0;
+    --logo-sky-2: #E4BD9E;
+    --logo-sky-3: #DCA986;
     --bg-canvas-2: #e1dcd3;
     --glass-bg: rgba(255, 255, 255, 0.76);
     --glass-bg-strong: rgba(255, 255, 255, 0.92);
@@ -1077,20 +1083,27 @@
       <a href="#" class="brand">
         <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <defs>
-            <linearGradient id="fsBg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#FFF5EB"/><stop offset="52%" stop-color="#FFE0C4"/><stop offset="100%" stop-color="#F7B386"/>
+            <linearGradient id="fsBg" x1="32" y1="3" x2="32" y2="61" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" style="stop-color:var(--logo-sky-1, #1E171D)"/><stop offset="62%" style="stop-color:var(--logo-sky-2, #38221D)"/><stop offset="100%" style="stop-color:var(--logo-sky-3, #5A2F21)"/>
             </linearGradient>
-            <radialGradient id="fsSun" cx="0.5" cy="0.48" r="0.48">
-              <stop offset="0%" stop-color="#FFF0C2"/><stop offset="55%" stop-color="#FF9A5A"/><stop offset="100%" stop-color="#EA5E36"/>
-            </radialGradient>
-            <linearGradient id="fsGlass" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+            <linearGradient id="fsSun" x1="32" y1="14" x2="32" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFD479"/><stop offset="58%" stop-color="#FF8C4E"/><stop offset="100%" stop-color="#EB5735"/>
             </linearGradient>
+            <linearGradient id="fsRidge1" x1="12" y1="38" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF2E6" stop-opacity="0.34"/><stop offset="100%" stop-color="#B87A62" stop-opacity="0.18"/>
+            </linearGradient>
+            <linearGradient id="fsRidge2" x1="52" y1="37" x2="12" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF5EC" stop-opacity="0.42"/><stop offset="100%" stop-color="#C78A70" stop-opacity="0.22"/>
+            </linearGradient>
+            <clipPath id="fsClip"><rect x="3" y="3" width="58" height="58" rx="15"/></clipPath>
           </defs>
-          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#fsBg)" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
-          <circle cx="32" cy="31" r="15" fill="url(#fsSun)"/>
-          <path d="M10 42 C20 35, 44 35, 54 42 L54 46 C54 53, 49 58, 42 58 L22 58 C15 58, 10 53, 10 46 Z" fill="rgba(255,255,255,0.45)"/>
-          <rect x="6" y="6" width="52" height="24" rx="13" fill="url(#fsGlass)"/>
+          <g clip-path="url(#fsClip)">
+            <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#fsBg)"/>
+            <circle cx="32" cy="30" r="14.5" fill="url(#fsSun)"/>
+            <path d="M2 46 C14 37, 25 38, 37 45 C46 50, 54 49, 62 45 L62 62 L2 62 Z" fill="url(#fsRidge1)" stroke="rgba(255,245,235,0.45)" stroke-width="1"/>
+            <path d="M2 51 C15 47, 29 44, 41 39 C49 36, 56 38, 62 42 L62 62 L2 62 Z" fill="url(#fsRidge2)" stroke="rgba(255,245,235,0.55)" stroke-width="1"/>
+          </g>
+          <rect x="3.5" y="3.5" width="57" height="57" rx="14.5" stroke="rgba(255,232,214,0.28)" stroke-width="1"/>
         </svg>
         <span class="brand-name">FarSight</span>
         <span class="brand-tag">Win11 原生</span>
@@ -1262,10 +1275,13 @@
             <div>
               <div class="app-sb-brand">
                 <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#fsBg)" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
-                  <circle cx="32" cy="31" r="15" fill="url(#fsSun)"/>
-                  <path d="M10 42 C20 35, 44 35, 54 42 L54 46 C54 53, 49 58, 42 58 L22 58 C15 58, 10 53, 10 46 Z" fill="rgba(255,255,255,0.45)"/>
-                  <rect x="6" y="6" width="52" height="24" rx="13" fill="url(#fsGlass)"/>
+                  <g clip-path="url(#fsClip)">
+                    <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#fsBg)"/>
+                    <circle cx="32" cy="30" r="14.5" fill="url(#fsSun)"/>
+                    <path d="M2 46 C14 37, 25 38, 37 45 C46 50, 54 49, 62 45 L62 62 L2 62 Z" fill="url(#fsRidge1)" stroke="rgba(255,245,235,0.45)" stroke-width="1"/>
+                    <path d="M2 51 C15 47, 29 44, 41 39 C49 36, 56 38, 62 42 L62 62 L2 62 Z" fill="url(#fsRidge2)" stroke="rgba(255,245,235,0.55)" stroke-width="1"/>
+                  </g>
+                  <rect x="3.5" y="3.5" width="57" height="57" rx="14.5" stroke="rgba(255,232,214,0.28)" stroke-width="1"/>
                 </svg>
                 <div>
                   <div class="t1">FarSight</div>
@@ -1287,8 +1303,8 @@
                   <span>护眼节律</span>
                 </button>
                 <button class="app-nav-btn" data-tab="3">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                  <span>应用规则</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+                  <span>通用设置</span>
                 </button>
               </div>
             </div>
@@ -1488,26 +1504,54 @@
 
               <div class="app-card" style="padding:12px 15px;">
                 <div class="app-card-head" style="margin-bottom:5px;">
-                  <span class="app-card-title">系统偏好</span>
+                  <span class="app-card-title">提醒与智能场景</span>
                 </div>
                 <div class="setting-list">
-                  <div class="setting-row" style="padding:8px 0;">
+                  <div class="setting-row" style="padding:9px 0;">
                     <div>
                       <div class="st-t">休息结束轻音</div>
-                      <div class="st-s">远眺或长休自然结束时轻响一声</div>
+                      <div class="st-s">远眺或长休自然结束时轻响一声柔音</div>
                     </div>
                     <div class="setting-right">
                       <button class="cycle-pill" id="tab2ChimeBtn">试听</button>
                       <button class="fs-switch on" data-demo-toggle></button>
                     </div>
                   </div>
-                  <div class="setting-row" style="padding:8px 0;">
+                  <div class="setting-row" style="padding:9px 0;">
                     <div>
                       <div class="st-t">会议与全屏免打扰</div>
-                      <div class="st-s">会议或全屏视频期间静默延后</div>
+                      <div class="st-s">会议或全屏视频期间自动静默延后提醒</div>
                     </div>
-                    <div class="setting-right"><button class="fs-switch on" data-demo-toggle></button></div>
+                    <div class="setting-right">
+                      <button class="cycle-pill" id="demoOpenDndBtn">名单 (9) ›</button>
+                      <button class="fs-switch on" data-demo-toggle></button>
+                    </div>
                   </div>
+                  <div class="setting-row" style="padding:9px 0 2px;">
+                    <div>
+                      <div class="st-t">后台纯音乐不阻止休息</div>
+                      <div class="st-s">忽略纯音乐软件背景音频，离座仍正常判定休息</div>
+                    </div>
+                    <div class="setting-right">
+                      <button class="cycle-pill" id="demoOpenMusicBtn">名单 (18) ›</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="app-panel-footer">
+                <span>点击「名单」可弹出应用选择器管理白名单</span>
+                <span class="autosave-badge" id="autosaveBadge">修改自动生效</span>
+              </div>
+            </div>
+
+            <!-- TAB 3: 通用设置（外观启动 + 版本与自动更新 + 本地隐私数据） -->
+            <div class="app-panel" data-panel="3">
+              <div class="app-card" style="padding:12px 15px;">
+                <div class="app-card-head" style="margin-bottom:5px;">
+                  <span class="app-card-title">外观与启动</span>
+                </div>
+                <div class="setting-list">
                   <div class="setting-row" style="padding:8px 0;">
                     <div>
                       <div class="st-t">外观主题</div>
@@ -1521,65 +1565,57 @@
                       </div>
                     </div>
                   </div>
-                  <div class="setting-row" style="padding:8px 0 1px;">
+                  <div class="setting-row" style="padding:8px 0 2px;">
                     <div>
                       <div class="st-t">开机自动启动</div>
-                      <div class="st-s">开机后静默常驻系统托盘</div>
+                      <div class="st-s">开机后静默常驻系统托盘，不弹主窗口</div>
                     </div>
                     <div class="setting-right"><button class="fs-switch" data-demo-toggle></button></div>
                   </div>
                 </div>
               </div>
 
-              <div class="app-panel-footer">
-                <span>打开本地日志目录</span>
-                <span class="autosave-badge" id="autosaveBadge">修改自动生效</span>
-              </div>
-            </div>
-
-            <!-- TAB 3: 应用规则 -->
-            <div class="app-panel" data-panel="3">
-              <div class="app-card">
-                <div class="app-card-head">
-                  <div>
-                    <div class="app-card-title">会议与免打扰应用</div>
-                    <div class="app-card-sub">处于前台或语音会议期间自动静默延后远眺提醒，绝不打断分享与沟通</div>
-                  </div>
-                  <div class="rule-head-actions">
-                    <button class="rule-link-btn" id="resetDndBtn">恢复默认</button>
-                    <button class="rule-add-btn" id="openDndPicker">+ 添加应用</button>
-                    <div class="picker-popover" id="dndPicker">
-                      <div style="font-size:12px;font-weight:600;">添加到「会议与免打扰」</div>
-                      <input type="text" class="picker-input" id="dndSearch" placeholder="搜索运行中应用，或输入回车"/>
-                      <div class="picker-list" id="dndCandidates"></div>
+              <div class="app-card" style="padding:12px 15px;">
+                <div class="setting-list">
+                  <div class="setting-row" style="padding:2px 0 10px;">
+                    <div>
+                      <div class="st-t" style="display:flex;align-items:center;gap:8px;">
+                        <span>版本与更新</span>
+                        <span style="font-size:10.5px;padding:1px 7px;border-radius:8px;background:var(--glass-soft);border:1px solid var(--btn-border);color:var(--text-secondary);">v0.0.6</span>
+                      </div>
+                      <div class="st-s" id="demoUpdateStatus">基于 GitHub Releases · 便携单文件原地热更新</div>
+                    </div>
+                    <div class="setting-right">
+                      <a href="https://github.com/lkangle/FarSight/releases" target="_blank" class="cycle-pill" style="text-decoration:none;">前往 Releases</a>
+                      <button class="cycle-pill" id="demoCheckUpdateBtn">检查更新</button>
                     </div>
                   </div>
+                  <div class="setting-row" style="padding:9px 0 2px;">
+                    <div>
+                      <div class="st-t">每日自动检查更新</div>
+                      <div class="st-s">每天启动后静默检查一次，发现新版仅亮提示点不弹窗</div>
+                    </div>
+                    <div class="setting-right"><button class="fs-switch on" data-demo-toggle></button></div>
+                  </div>
                 </div>
-                <div class="tag-wrap" id="dndTagWrap"></div>
               </div>
 
-              <div class="app-card">
-                <div class="app-card-head">
+              <div class="app-card" style="padding:12px 15px;">
+                <div class="setting-row" style="padding:2px 0;">
                   <div>
-                    <div class="app-card-title">忽略背景音频（纯音乐软件）</div>
-                    <div class="app-card-sub">后台播放音乐时不阻止离座自动休息判定（非前台浏览器的背景音频也会自动忽略）</div>
+                    <div class="st-t">本地数据与隐私</div>
+                    <div class="st-s">所有配置与按月统计均本地明文存储于便携 data/ 目录</div>
                   </div>
-                  <div class="rule-head-actions">
-                    <button class="rule-link-btn" id="resetMusicBtn">恢复默认</button>
-                    <button class="rule-add-btn" id="openMusicPicker">+ 添加应用</button>
-                    <div class="picker-popover" id="musicPicker">
-                      <div style="font-size:12px;font-weight:600;">添加到「纯音乐软件」</div>
-                      <input type="text" class="picker-input" id="musicSearch" placeholder="搜索运行中应用，或输入回车"/>
-                      <div class="picker-list" id="musicCandidates"></div>
-                    </div>
+                  <div class="setting-right">
+                    <button class="cycle-pill" id="demoOpenDataBtn">打开数据目录</button>
+                    <a href="https://github.com/lkangle/FarSight" target="_blank" class="cycle-pill" style="text-decoration:none;">GitHub 仓库</a>
                   </div>
                 </div>
-                <div class="tag-wrap" id="musicTagWrap"></div>
               </div>
 
               <div class="app-panel-footer">
-                <span>提示：点击标签上的 × 可直接移除，点「+ 添加应用」可体验搜索与添加</span>
-                <span class="autosave-badge" id="rulesSaveBadge">✓ 修改自动生效并保存</span>
+                <span>100% 本地隐私 · 零遥测上传 · 便携拷走即迁移</span>
+                <span class="autosave-badge" id="rulesSaveBadge">修改自动生效</span>
               </div>
             </div>
           </div>
@@ -1750,7 +1786,7 @@
             <div class="perf-grid" style="margin-top:0;grid-template-columns:repeat(3,1fr);">
               <div class="perf-tile"><div class="p-num">0.78 MB</div><div class="p-lbl">单文件可执行体积</div></div>
               <div class="perf-tile"><div class="p-num">2 ms</div><div class="p-lbl">预热后托盘瞬开</div></div>
-              <div class="perf-tile"><div class="p-num">17 / 17</div><div class="p-lbl">核心自动化单元测试</div></div>
+              <div class="perf-tile"><div class="p-num">18 / 18</div><div class="p-lbl">核心自动化单元测试</div></div>
             </div>
           </div>
         </div>
@@ -1897,20 +1933,20 @@
     },
     {
       title: '护眼节律',
-      sub: '20-20-20 微远眺、每小时离屏长休与系统偏好',
+      sub: '20-20-20 微远眺、每小时离屏长休与智能场景免打扰',
       points: [
         { t: '国际双层护眼节律', d: '20-20-20 微远眺叠加每小时离屏长休，20 分钟到点准时弹出不抢焦点顶部提示胶囊。' },
-        { t: '单声柔音与一键试听', d: '纯内存合成的柔和玻璃风铃单音，点击「试听」立即听见远眺结束提示音。' },
-        { t: '400ms 防抖自动保存', d: '无需手动点保存按钮，滑块、长休与主题设置修改后自动静默落盘。' }
+        { t: '智能场景弹窗管理', d: '会议免打扰名单（9 款默认）与纯音乐忽略名单（18 款默认）收纳入内嵌玻璃弹层，平时零占空间。' },
+        { t: '单声柔音与一键试听', d: '纯内存合成的柔和玻璃风铃单音，点击「试听」立即听见远眺结束提示音。' }
       ]
     },
     {
-      title: '应用规则',
-      sub: '管理会议免打扰白名单与纯音乐背景音频忽略列表',
+      title: '通用设置',
+      sub: '外观主题、开机自启、版本更新与本地数据管理',
       points: [
-        { t: '一体化应用选择器', d: '点右上角「+ 添加应用」弹出搜索列表，一键挑选运行中软件或浏览本地 .exe。' },
-        { t: '18 款纯音乐默认忽略', d: '覆盖网易云、QQ 音乐、汽水音乐、Spotify、洛雪等播放器，听歌离座照常重置休息。' },
-        { t: '多进程浏览器看视频识别', d: '进程名级多端点音频检测，完美兼容 Chrome / Edge / ego 多进程音频架构。' }
+        { t: '日出日落自动双主题', d: '深色系统优先 + 随四季日出日落自动切暖日/暖咖主题，连左上角品牌图标也会同步瞬切双色。' },
+        { t: '单文件原地热更新', d: '基于 GitHub Releases 每日静默检查一次，支持一键下载校验并原子替换重启，配置与历史日志零丢失。' },
+        { t: '100% 本地便携隐私', d: '所有数据明文存于程序同级 data/ 目录，零遥测上传，拷走文件夹即可无缝迁移。' }
       ]
     }
   ];
@@ -2199,99 +2235,31 @@
     e.target.textContent = `休 ${longDurs[ldIdx]} 分`; flashAutoSave();
   });
 
-  /* Tab 3 Interactive App Rules Tags + Live Popover Picker */
-  const DEFAULT_DND = [
-    { name: '腾讯会议', proc: 'wemeetapp' }, { name: '飞书', proc: 'Feishu' },
-    { name: 'Zoom', proc: 'Zoom' }, { name: 'Teams', proc: 'ms-teams' },
-    { name: '钉钉', proc: 'DingTalk' }, { name: 'OBS 录屏', proc: 'obs64' }
-  ];
-  const DEFAULT_MUSIC = [
-    { name: '网易云音乐', proc: 'cloudmusic' }, { name: 'QQ 音乐', proc: 'QQMusic' },
-    { name: '汽水音乐', proc: 'SodaMusic' }, { name: '酷狗音乐', proc: 'KuGou' },
-    { name: 'Spotify', proc: 'Spotify' }, { name: 'Apple Music', proc: 'AppleMusic' },
-    { name: '洛雪音乐', proc: 'lx-music-desktop' }, { name: 'foobar2000', proc: 'foobar2000' }
-  ];
-  const RUNNING_POOL = [
-    { name: '微信', proc: 'WeChat' }, { name: 'VS Code', proc: 'Code' },
-    { name: '哔哩哔哩', proc: 'bilibili' }, { name: 'Discord', proc: 'Discord' },
-    { name: '喜马拉雅', proc: 'Ximalaya' }, { name: '酷我音乐', proc: 'KwMusic' },
-    { name: 'YesPlayMusic', proc: 'YesPlayMusic' }, { name: 'PotPlayer', proc: 'PotPlayerMini64' }
-  ];
-
-  let dndList = DEFAULT_DND.map(x => ({ ...x }));
-  let musicList = DEFAULT_MUSIC.map(x => ({ ...x }));
+  /* Tab 3 Interactive Update Check Demo + Contextual App Rules Preview */
+  const demoUpdateStatus = document.getElementById('demoUpdateStatus');
+  const demoCheckUpdateBtn = document.getElementById('demoCheckUpdateBtn');
+  if (demoCheckUpdateBtn && demoUpdateStatus) {
+    demoCheckUpdateBtn.addEventListener('click', () => {
+      demoCheckUpdateBtn.textContent = '检查中…';
+      demoUpdateStatus.textContent = '正在连接 GitHub Releases 检查最新版本…';
+      setTimeout(() => {
+        demoCheckUpdateBtn.textContent = '检查更新';
+        demoUpdateStatus.textContent = '✓ 当前已是最新版本（v0.0.6）';
+      }, 650);
+    });
+  }
   const rulesSaveBadge = document.getElementById('rulesSaveBadge');
   function flashRulesSave(msg) {
+    if (!rulesSaveBadge) return;
     rulesSaveBadge.textContent = `✓ ${msg}`;
-    setTimeout(() => { rulesSaveBadge.textContent = '✓ 修改自动生效并保存'; }, 1800);
+    setTimeout(() => { rulesSaveBadge.textContent = '修改自动生效'; }, 1800);
   }
-
-  function renderTagList(list, wrapId, onRemove) {
-    const wrap = document.getElementById(wrapId);
-    wrap.innerHTML = list.map((item, idx) => `
-      <span class="rule-tag">
-        <span>${item.name === item.proc ? item.name : `${item.name} (${item.proc})`}</span>
-        <button data-rm="${idx}" title="移除">×</button>
-      </span>
-    `).join('');
-    wrap.querySelectorAll('[data-rm]').forEach(btn => btn.addEventListener('click', () => onRemove(Number(btn.dataset.rm))));
-  }
-
-  function renderAllRules() {
-    renderTagList(dndList, 'dndTagWrap', idx => { dndList.splice(idx, 1); renderAllRules(); flashRulesSave('已移除并保存'); });
-    renderTagList(musicList, 'musicTagWrap', idx => { musicList.splice(idx, 1); renderAllRules(); flashRulesSave('已移除并保存'); });
-  }
-  renderAllRules();
-
-  function setupPicker(openBtnId, popId, searchId, listId, targetGetter, onAdd) {
-    const pop = document.getElementById(popId);
-    const search = document.getElementById(searchId);
-    const candBox = document.getElementById(listId);
-
-    function renderCands() {
-      const q = search.value.trim().toLowerCase();
-      const existing = new Set(targetGetter().map(x => x.proc.toLowerCase()));
-      const items = RUNNING_POOL.filter(c => !existing.has(c.proc.toLowerCase()) &&
-        (!q || c.name.toLowerCase().includes(q) || c.proc.toLowerCase().includes(q)));
-      candBox.innerHTML = items.length ? items.map(c => `
-        <button class="picker-item" data-pick-name="${c.name}" data-pick-proc="${c.proc}">
-          <span>${c.name}</span><span>${c.proc}</span>
-        </button>
-      `).join('') : `<div style="font-size:11.5px;color:var(--text-muted);padding:8px;">按回车直接添加「${search.value.trim() || '自定义进程'}」</div>`;
-      candBox.querySelectorAll('[data-pick-proc]').forEach(b => b.addEventListener('click', () => {
-        onAdd({ name: b.dataset.pickName, proc: b.dataset.pickProc });
-        pop.classList.remove('open');
-      }));
-    }
-
-    document.getElementById(openBtnId).addEventListener('click', e => {
-      e.stopPropagation();
-      document.querySelectorAll('.picker-popover').forEach(p => { if (p !== pop) p.classList.remove('open'); });
-      pop.classList.toggle('open');
-      if (pop.classList.contains('open')) { search.value = ''; renderCands(); search.focus(); }
-    });
-    pop.addEventListener('click', e => e.stopPropagation());
-    search.addEventListener('input', renderCands);
-    search.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && search.value.trim()) {
-        const val = search.value.trim().replace(/\.exe$/i, '');
-        onAdd({ name: val, proc: val });
-        pop.classList.remove('open');
-      }
-    });
-  }
-
-  setupPicker('openDndPicker', 'dndPicker', 'dndSearch', 'dndCandidates', () => dndList, item => {
-    if (!dndList.some(x => x.proc.toLowerCase() === item.proc.toLowerCase())) dndList.push(item);
-    renderAllRules(); flashRulesSave(`已添加 ${item.name}`);
-  });
-  setupPicker('openMusicPicker', 'musicPicker', 'musicSearch', 'musicCandidates', () => musicList, item => {
-    if (!musicList.some(x => x.proc.toLowerCase() === item.proc.toLowerCase())) musicList.push(item);
-    renderAllRules(); flashRulesSave(`已添加 ${item.name}`);
-  });
-  document.getElementById('resetDndBtn').addEventListener('click', () => { dndList = DEFAULT_DND.map(x => ({ ...x })); renderAllRules(); flashRulesSave('已恢复默认免打扰列表'); });
-  document.getElementById('resetMusicBtn').addEventListener('click', () => { musicList = DEFAULT_MUSIC.map(x => ({ ...x })); renderAllRules(); flashRulesSave('已恢复默认音乐列表'); });
-  document.addEventListener('click', () => document.querySelectorAll('.picker-popover').forEach(p => p.classList.remove('open')));
+  const demoOpenDataBtn = document.getElementById('demoOpenDataBtn');
+  if (demoOpenDataBtn) demoOpenDataBtn.addEventListener('click', () => flashRulesSave('便携目录：FarSight/data/'));
+  const demoOpenDndBtn = document.getElementById('demoOpenDndBtn');
+  if (demoOpenDndBtn) demoOpenDndBtn.addEventListener('click', () => flashAutoSave());
+  const demoOpenMusicBtn = document.getElementById('demoOpenMusicBtn');
+  if (demoOpenMusicBtn) demoOpenMusicBtn.addEventListener('click', () => flashAutoSave());
 
   /* 4. Card Spotlight */
   document.querySelectorAll('.glass-card').forEach(card => {

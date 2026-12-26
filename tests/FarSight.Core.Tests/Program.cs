@@ -30,6 +30,7 @@ internal static class Program
         Run("First-run adaptive schedule never brightens monitor and keeps daytime 6500K", Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor);
         Run("Shanghai four-season solar schedule adapts sunrise/sunset across all 365 days", Test_SolarTimeCalculator_ShanghaiSeasons);
         Run("Post-video silence or episode switch preserves full 2-min away grace", Test_VideoWatching_BriefSilenceAfterLongWatch_DoesNotInstantReset);
+        Run("VersionComparer semver comparison, 24h auto-check throttle, and PE exe validation", Test_VersionComparer_AndUpdateGuards);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
         return _failed == 0 ? 0 : 1;
@@ -681,6 +682,36 @@ internal static class Program
         }
         Assert(autoRests == 1 && engine.CurrentStatus.State == EyeCareState.PossibleRest,
             $"Expected AutoRestCompleted after full 120s post-video silence (autoRests={autoRests}, state={engine.CurrentStatus.State})");
+    }
+
+    private static void Test_VersionComparer_AndUpdateGuards()
+    {
+        // Semantic version comparison across tag & AssemblyVersion formats
+        Assert(VersionComparer.IsNewerVersion("0.0.5", "v0.0.6"), "v0.0.6 must be newer than 0.0.5");
+        Assert(VersionComparer.IsNewerVersion("0.0.6.0", "v0.1.0"), "v0.1.0 must be newer than 0.0.6.0");
+        Assert(!VersionComparer.IsNewerVersion("0.0.6.0", "v0.0.6"), "Same version v0.0.6 vs 0.0.6.0 must NOT be newer");
+        Assert(!VersionComparer.IsNewerVersion("v0.0.7", "v0.0.6"), "Older version v0.0.6 must NOT be newer than v0.0.7");
+        Assert(!VersionComparer.IsNewerVersion("0.0.6", "not-a-version"), "Malformed tag must fail safely");
+
+        // 24-hour daily auto-check throttle
+        var t0 = new DateTimeOffset(2026, 12, 26, 10, 0, 0, TimeSpan.Zero);
+        Assert(VersionComparer.ShouldRunDailyAutoCheck(true, null, t0), "First-ever check should run when enabled");
+        Assert(!VersionComparer.ShouldRunDailyAutoCheck(false, null, t0), "Disabled auto-check must never run");
+        Assert(!VersionComparer.ShouldRunDailyAutoCheck(true, t0, t0.AddHours(12)), "12h later must skip auto-check");
+        Assert(VersionComparer.ShouldRunDailyAutoCheck(true, t0, t0.AddHours(24)), "24h later must allow auto-check");
+
+        // Downloaded executable PE header + size guard (prevents replacing exe with HTML error page)
+        byte[] validPe = { (byte)'M', (byte)'Z', 0x90, 0x00 };
+        byte[] htmlErr = { (byte)'<', (byte)'!', (byte)'D', (byte)'O' };
+        Assert(VersionComparer.IsValidWindowsExecutable(validPe, 820_000, 820_000), "Valid MZ 820KB binary must pass");
+        Assert(!VersionComparer.IsValidWindowsExecutable(htmlErr, 820_000, 820_000), "HTML payload must be rejected");
+        Assert(!VersionComparer.IsValidWindowsExecutable(validPe, 12_000, 820_000), "Truncated 12KB payload must be rejected");
+        Assert(!VersionComparer.IsValidWindowsExecutable(validPe, 500_000, 820_000), "Size mismatch must be rejected");
+
+        // Release note summary strips markdown headings & SHA256 lines cleanly
+        string summary = VersionComparer.SummarizeReleaseNotes("## v0.0.6 更新日志\n- **新图标**：双主题高清图标\n- 新增应用内自动更新\n- SHA256: ABCD");
+        Assert(summary.Contains("新图标") && !summary.Contains("SHA256") && !summary.Contains("##"),
+            $"Unexpected release summary: {summary}");
     }
 
     private sealed class FakeClock : IClock

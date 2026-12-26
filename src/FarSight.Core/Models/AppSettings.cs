@@ -34,6 +34,8 @@ public sealed class AppSettings
     public int BreakDimDeltaPercent { get; set; } = 15;
     public bool PlayBreakEndChime { get; set; } = true;
     public bool AutoStartWithWindows { get; set; } = false;
+    public bool AutoCheckUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
 
     // Appearance Theme: Auto (day 07:00-19:30 / night 19:30-07:00) | Light | Dark
     public string ThemeMode { get; set; } = "Auto";
