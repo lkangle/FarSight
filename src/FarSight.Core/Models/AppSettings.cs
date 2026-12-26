@@ -102,11 +102,39 @@ public sealed class AppSettings
     public static List<SchedulePoint> CreateDefaultSchedule() => new()
     {
         new SchedulePoint { Hour = 8, Minute = 30, Brightness = 68, Kelvin = 6500 },
-        new SchedulePoint { Hour = 17, Minute = 30, Brightness = 65, Kelvin = 6300 },
+        new SchedulePoint { Hour = 17, Minute = 30, Brightness = 65, Kelvin = 6500 },
         new SchedulePoint { Hour = 19, Minute = 30, Brightness = 58, Kelvin = 5800 },
         new SchedulePoint { Hour = 21, Minute = 0, Brightness = 52, Kelvin = 5300 },
         new SchedulePoint { Hour = 23, Minute = 0, Brightness = 45, Kelvin = 4800 }
     };
+
+    /// <summary>
+    /// Builds a first-run schedule anchored to the user's current monitor brightness so launching
+    /// FarSight for the first time NEVER unexpectedly brightens their screen.
+    /// </summary>
+    public static List<SchedulePoint> CreateAdaptiveSchedule(int currentMonitorBrightness)
+    {
+        int cur = Math.Clamp(currentMonitorBrightness, 15, 100);
+        if (cur >= 68)
+        {
+            return CreateDefaultSchedule();
+        }
+
+        int day = cur;
+        int afternoon = Math.Max(15, day - 3);
+        int sunset = Math.Max(15, (int)Math.Round(day * 0.85));
+        int night = Math.Max(15, (int)Math.Round(day * 0.76));
+        int lateNight = Math.Max(15, (int)Math.Round(day * 0.66));
+
+        return new()
+        {
+            new SchedulePoint { Hour = 8, Minute = 30, Brightness = day, Kelvin = 6500 },
+            new SchedulePoint { Hour = 17, Minute = 30, Brightness = afternoon, Kelvin = 6500 },
+            new SchedulePoint { Hour = 19, Minute = 30, Brightness = sunset, Kelvin = 5800 },
+            new SchedulePoint { Hour = 21, Minute = 0, Brightness = night, Kelvin = 5300 },
+            new SchedulePoint { Hour = 23, Minute = 0, Brightness = lateNight, Kelvin = 4800 }
+        };
+    }
 }
 
 public sealed class SchedulePoint

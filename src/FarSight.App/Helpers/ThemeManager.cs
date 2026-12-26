@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace FarSight.App.Helpers;
 
@@ -20,8 +21,22 @@ public static class ThemeManager
     {
         "Dark" => true,
         "Light" => false,
-        _ => now.Hour >= 19 && (now.Hour > 19 || now.Minute >= 30) || now.Hour < 7
+        _ => IsWindowsSystemDarkMode() || (now.Hour >= 19 && (now.Hour > 19 || now.Minute >= 30)) || now.Hour < 7
     };
+
+    private static bool IsWindowsSystemDarkMode()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", writable: false);
+            if (key?.GetValue("AppsUseLightTheme") is int val)
+            {
+                return val == 0;
+            }
+        }
+        catch { }
+        return false;
+    }
 
     public static void ApplyTheme(string themeMode, DateTime? now = null)
     {

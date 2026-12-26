@@ -27,6 +27,7 @@ internal static class Program
         Run("Dual-tier hourly long break preserves budget across 20s micro-breaks", Test_DualTierHourlyLongBreak);
         Run("Default settings trigger 15s lead pill at 19:45 and reach 00:00 at 20:00", Test_DefaultSettings_TriggersReminderAtExact20Min);
         Run("Chromium multi-process audio matches foreground and ignores pure music", Test_ChromiumMultiProcessAudio_AndMusicIgnore);
+        Run("First-run adaptive schedule never brightens monitor and keeps daytime 6500K", Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
         return _failed == 0 ? 0 : 1;
@@ -540,6 +541,25 @@ internal static class Program
             "Dedicated bilibili video player must count as watching");
         Assert(AudioSessionPolicy.ShouldTreatAsWatching(6666, "wemeetapp", 5524, "Antigravity", music, meetings, videos),
             "Meeting app audio must count as watching");
+    }
+
+    private static void Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor()
+    {
+        // User who prefers 40% daytime brightness -> first-run schedule must NEVER exceed 40%
+        var low = AppSettings.CreateAdaptiveSchedule(40);
+        Assert(low.Count == 5, "Expected 5 schedule nodes");
+        Assert(low.All(p => p.Brightness <= 40), "Adaptive schedule must never brighten above user's 40% current brightness");
+        Assert(low[0].Brightness == 40 && low[0].Kelvin == 6500, "08:30 should anchor at 40% / 6500K");
+        Assert(low[1].Kelvin == 6500, "17:30 should remain neutral 6500K so daytime Night Light is never triggered");
+        Assert(low[4].Brightness < low[0].Brightness && low[4].Kelvin == 4800, "23:00 should gently step down brightness and warm to 4800K");
+
+        // User at 95% overly bright screen -> safely caps at standard 68% daytime ceiling
+        var high = AppSettings.CreateAdaptiveSchedule(95);
+        Assert(high[0].Brightness == 68 && high[1].Kelvin == 6500, "High monitor brightness should cap at standard 68% / 6500K");
+
+        // Verify daytime noon interpolation stays at 6500K (zero daytime Night Light flash)
+        var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 12, 0, 0), new AppSettings());
+        Assert(noon.Kelvin == 6500, $"Expected noon Kelvin == 6500, got {noon.Kelvin}");
     }
 
     private sealed class FakeClock : IClock

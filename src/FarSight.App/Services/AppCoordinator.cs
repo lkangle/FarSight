@@ -28,11 +28,20 @@ public sealed class AppCoordinator : IDisposable
     public AppCoordinator(string? overrideDataDirectory = null, bool applyDisplayOnStart = true)
     {
         _settingsRepo = new SettingsRepository(overrideDataDirectory);
+        bool isFirstRun = !_settingsRepo.HasExistingSettings;
+        _displayController = new DdcCiDisplayController();
+
         _settings = _settingsRepo.Load();
+        if (isFirstRun && _displayController.SupportsHardwareBrightness)
+        {
+            // Never brighten a new user's monitor above their current comfortable brightness on first launch
+            _settings.DisplaySchedule = AppSettings.CreateAdaptiveSchedule(_displayController.CurrentBrightness);
+            _settings.ManualBrightness = _displayController.CurrentBrightness;
+            _settingsRepo.Save(_settings);
+        }
         _settings.AutoStartWithWindows = AutoStartService.IsEnabled();
 
         _activitySensor = new WindowsActivitySensor(_settings.MeetingProcessNames, _settings.IgnoredMusicProcessNames);
-        _displayController = new DdcCiDisplayController();
         _telemetryStore = new TelemetryStore(_settingsRepo.LogsDirectory);
         _engine = new EyeCareEngine(_settings, _clock);
 
@@ -62,7 +71,7 @@ public sealed class AppCoordinator : IDisposable
 
         if (applyDisplayOnStart)
         {
-            ApplyDisplayPolicy(force: true);
+            ApplyDisplayPolicy(force: true, isStartup: true);
         }
 
         _tickTimer = new Timer(OnBackgroundTick, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
@@ -312,7 +321,7 @@ public sealed class AppCoordinator : IDisposable
         }
     }
 
-    private void ApplyDisplayPolicy(bool force, bool notifyListeners = true)
+    private void ApplyDisplayPolicy(bool force, bool notifyListeners = true, bool isStartup = false)
     {
         var target = DisplayScheduleCalculator.ComputeTarget(_clock.Now, _settings);
         _currentScheduleLabel = target.SegmentLabel;
@@ -321,14 +330,26 @@ public sealed class AppCoordinator : IDisposable
         int bThreshold = force ? 0 : 3;
         int kThreshold = force ? 0 : 100;
 
-        if (force || Math.Abs(_displayController.CurrentBrightness - target.Brightness) >= bThreshold)
+        int targetBrightness = target.Brightness;
+        if (isStartup && _displayController.SupportsHardwareBrightness && targetBrightness > _displayController.CurrentBrightness)
         {
-            _displayController.SetBrightness(target.Brightness, immediate: force);
+            // Startup safety: never jolt the user's eyes by jumping brighter immediately on launch
+            targetBrightness = _displayController.CurrentBrightness;
+        }
+
+        if (force || Math.Abs(_displayController.CurrentBrightness - targetBrightness) >= bThreshold)
+        {
+            _displayController.SetBrightness(targetBrightness, immediate: force);
             changed = true;
         }
         if (!_settings.EnableColorTempGamma)
         {
             // When user disables auto Night Light sync, leave Windows Night Light untouched
+            _displayController.RefreshNightLightState();
+        }
+        else if (isStartup && target.Kelvin >= 6450 && _displayController.IsNightLightEnabled)
+        {
+            // Respect user's already-enabled daytime Night Light on startup instead of flashing cool white
             _displayController.RefreshNightLightState();
         }
         else if (force || Math.Abs(_displayController.CurrentKelvin - target.Kelvin) >= kThreshold)

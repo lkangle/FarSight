@@ -27,6 +27,8 @@ public sealed class SettingsRepository
         Directory.CreateDirectory(LogsDirectory);
     }
 
+    public bool HasExistingSettings => File.Exists(SettingsPath);
+
     public AppSettings Load()
     {
         if (!File.Exists(SettingsPath))
