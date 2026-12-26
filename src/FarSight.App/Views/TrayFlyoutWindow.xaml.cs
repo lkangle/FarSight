@@ -134,13 +134,20 @@ public partial class TrayFlyoutWindow : Window
             EyeCareState.Snoozed => "推迟倒计时",
             EyeCareState.DndPaused => "免打扰中",
             EyeCareState.ManuallyPaused => "已暂停",
-            EyeCareState.PossibleRest => "休息检测中",
-            EyeCareState.Reminding => status.IsLongBreakActive ? "建议长休" : "请远眺",
+            EyeCareState.PossibleRest => "已自动休息",
+            EyeCareState.Reminding => status.IsLongBreakActive ? "即将长休" : "即将远眺",
             _ => "下次远眺"
         };
 
-        double progress = status.State == EyeCareState.Reminding ? 1.0 : status.WorkProgress;
-        TimerArc.Data = BreakOverlayWindow.BuildArcGeometry(39, 39, 36.2, Math.Max(0.03, progress));
+        // Drain from full 360° circle down to 0° in sync with the countdown timer
+        double remainingFraction = status.State switch
+        {
+            EyeCareState.Snoozed => Math.Clamp((double)status.SnoozeRemainingSeconds / Math.Max(1, _coordinator.Settings.SnoozeMinutes * 60), 0.0, 1.0),
+            EyeCareState.OnBreak => Math.Clamp((double)status.BreakRemainingSeconds / Math.Max(1, status.BreakTotalSeconds), 0.0, 1.0),
+            EyeCareState.PossibleRest => 1.0,
+            _ => Math.Clamp((double)status.WorkRemainingSeconds / Math.Max(1, status.WorkTargetSeconds), 0.0, 1.0)
+        };
+        TimerArc.Data = BreakOverlayWindow.BuildArcGeometry(39, 39, 36.2, remainingFraction);
 
         int streakMin = status.CurrentContinuousStreakSeconds / 60;
         StreakInfoText.Text = streakMin > 0
@@ -155,9 +162,10 @@ public partial class TrayFlyoutWindow : Window
         DndInfoText.Text = status.State switch
         {
             EyeCareState.DndPaused => $"自动免打扰：{status.DndReason ?? "全屏/会议"}",
-            EyeCareState.PossibleRest => $"检测到空闲 {status.RestElapsedSeconds}s，满 {_coordinator.Settings.AutoIdleResetSeconds}s 自动重置",
+            EyeCareState.PossibleRest => "已检测到离座休息并重置计时，回来操作即重新开始",
             EyeCareState.ManuallyPaused => "护眼计时已手动暂停",
-            EyeCareState.Reminding when status.IsLongBreakActive => $"已累计用眼 {_coordinator.Settings.LongBreakIntervalMinutes} 分钟，请起身离屏勿看手机",
+            EyeCareState.Reminding when status.IsLongBreakActive => $"即将满 {_coordinator.Settings.LongBreakIntervalMinutes} 分钟，顶部胶囊倒计时结束后进入全屏长休",
+            EyeCareState.Reminding => "即将到达本轮远眺时间，顶部胶囊倒计时结束后进入全屏",
             _ => normalSub
         };
 
@@ -167,11 +175,11 @@ public partial class TrayFlyoutWindow : Window
 
         (string badge, string brushKey) = status.State switch
         {
-            EyeCareState.Reminding => (status.IsLongBreakActive ? "待长休" : "待远眺", "WarmAccentBrush"),
+            EyeCareState.Reminding => (status.IsLongBreakActive ? "即将长休" : "即将远眺", "WarmAccentBrush"),
             EyeCareState.DndPaused => ("免打扰", "SecondaryAccentBrush"),
             EyeCareState.ManuallyPaused => ("已暂停", "TextSecondaryBrush"),
             EyeCareState.OnBreak => (status.IsLongBreakActive ? "长休中" : "远眺中", "AccentBrush"),
-            EyeCareState.PossibleRest => ("休息中", "SecondaryAccentBrush"),
+            EyeCareState.PossibleRest => ("已离座", "SecondaryAccentBrush"),
             _ => ("护眼中", "AccentBrush")
         };
 

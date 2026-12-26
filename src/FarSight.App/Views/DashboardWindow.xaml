@@ -345,7 +345,7 @@
                                         <TextBlock x:Name="DdcBadgeText" Text="DDC/CI 已连接" FontSize="10.5" Foreground="{DynamicResource AccentBrush}"/>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Text="硬件背光 DDC/CI + 直控 Win11 原生夜间模式（零鼠标延迟）" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="DDC/CI 硬件背光 + Win11 原生夜间模式" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0"
@@ -444,7 +444,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="DisplaySaveFeedback" Grid.Column="0" Text="提示：点击亮度或色温数字可弹出滑块，也支持滚轮微调" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                <TextBlock x:Name="DisplaySaveFeedback" Grid.Column="0" Text="点击数字可滑块或滚轮微调" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
                                     <Button Content="Win11 夜间模式" Style="{StaticResource SubtlePillButton}" Margin="0,0,8,0" Click="OnOpenNightLightClick"/>
                                     <Button Content="恢复推荐曲线" Style="{StaticResource SubtlePillButton}" Margin="0,0,8,0" Click="OnResetScheduleClick"/>
@@ -455,7 +455,7 @@
                     </Border>
                 </Grid>
 
-                <!-- PAGE 2: 20-20-20 Rhythm & System (Clean, spacious, no raw textboxes) -->
+                <!-- PAGE 2: 20-20-20 Rhythm & System (Clean, airy, zero long tip paragraphs) -->
                 <Grid x:Name="PageRules" Grid.Row="1" Margin="0,12,0,0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -463,16 +463,16 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Card 1: 2x2 Cozy Timing Sliders -->
-                    <Border Grid.Row="0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,10" Margin="0,0,0,8">
+                    <!-- Card 1: 20-20-20 Sliders + Hourly Long Break unified in one rhythm card -->
+                    <Border Grid.Row="0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12" Margin="0,0,0,10">
                         <StackPanel>
-                            <Grid Margin="0,0,0,7">
-                                <TextBlock Text="20-20-20 护眼节律" FontSize="13.5"/>
-                                <TextBlock Text="支持拖动滑块或鼠标滚轮微调" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="护眼节律" FontSize="13.5"/>
+                                <TextBlock Text="支持拖动或滚轮微调" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
 
                             <UniformGrid Columns="2">
-                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="0,0,6,6" PreviewMouseWheel="OnRuleSliderWheel" Tag="Work">
+                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="0,0,6,7" PreviewMouseWheel="OnRuleSliderWheel" Tag="Work">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,2">
                                             <TextBlock Text="工作间隔" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -482,7 +482,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="6,0,0,6" PreviewMouseWheel="OnRuleSliderWheel" Tag="Break">
+                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="6,0,0,7" PreviewMouseWheel="OnRuleSliderWheel" Tag="Break">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,2">
                                             <TextBlock Text="远眺时长" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -492,7 +492,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="0,0,6,0" PreviewMouseWheel="OnRuleSliderWheel" Tag="Snooze">
+                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="0,0,6,7" PreviewMouseWheel="OnRuleSliderWheel" Tag="Snooze">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,2">
                                             <TextBlock Text="推迟时长" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -502,50 +502,47 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="6,0,0,0" PreviewMouseWheel="OnRuleSliderWheel" Tag="Idle">
+                                <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="11,6" Margin="6,0,0,7" PreviewMouseWheel="OnRuleSliderWheel" Tag="Idle">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,2">
-                                            <TextBlock Text="空闲自动重置" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                            <TextBlock x:Name="AutoIdleResetValText" Text="60 秒" FontSize="12.5" Foreground="{DynamicResource WarmAccentBrush}" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="闲置清零微休" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock x:Name="AutoIdleResetValText" Text="2 分钟" FontSize="12.5" Foreground="{DynamicResource WarmAccentBrush}" HorizontalAlignment="Right"/>
                                         </Grid>
-                                        <Slider x:Name="AutoIdleResetSlider" Minimum="15" Maximum="180" Value="60" SmallChange="5" LargeChange="15" TickFrequency="5" IsSnapToTickEnabled="True" Style="{StaticResource ModernSlider}" Tag="{DynamicResource WarmAccentBrush}" ValueChanged="OnRuleSliderChanged"/>
+                                        <Slider x:Name="AutoIdleResetSlider" Minimum="30" Maximum="300" Value="120" SmallChange="15" LargeChange="30" TickFrequency="15" IsSnapToTickEnabled="True" Style="{StaticResource ModernSlider}" Tag="{DynamicResource WarmAccentBrush}" ValueChanged="OnRuleSliderChanged"/>
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
 
-                            <TextBlock Text="提示：Win+L 锁屏满远眺时长会直接重置；未锁屏时需连续键鼠空闲且无视频/会议播放才判定自然休息（纯音乐不干扰休息判定）。"
-                                       FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <!-- Unified Hourly Long Break Sub-Tile -->
+                            <Border Background="{DynamicResource BgCardSoftBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="12" Padding="12,9">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="每小时离屏长休" FontSize="12.5"/>
+                                        <TextBlock Text="累计满时长触发长休提醒，支持延后或跳过" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="LongBreakIntervalBtn" Content="每 60 分" ToolTip="点击或滚轮切换长休间隔（45/50/60/90 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,6,0" Click="OnCycleLongBreakIntervalClick" PreviewMouseWheel="OnLongBreakIntervalWheel"/>
+                                        <Button x:Name="LongBreakDurationBtn" Content="休 5 分" ToolTip="点击或滚轮切换长休时长（3/5/10 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,10,0" Click="OnCycleLongBreakDurationClick" PreviewMouseWheel="OnLongBreakDurationWheel"/>
+                                        <CheckBox x:Name="LongBreakCheck" Style="{StaticResource ModernToggleSwitch}" Click="OnInstantToggleClick"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
 
-                    <!-- Card 2: Long Break & System Preferences -->
-                    <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,10" Margin="0,0,0,8">
+                    <!-- Card 2: System Preferences (4 airy, crisp rows) -->
+                    <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="长休与系统偏好" FontSize="13.5" Margin="0,0,0,7"/>
+                            <TextBlock Text="系统偏好" FontSize="13.5" Margin="0,0,0,8"/>
 
-                            <!-- Dual-Tier OSHA/AOA Hourly Long Break -->
-                            <Grid Margin="0,0,0,7">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <TextBlock Text="每小时离屏长休（双层护眼）" FontSize="12.5"/>
-                                    <TextBlock Text="累计活跃满设定时长后温和提醒起身离屏放松，请勿看手机（离座达标自动重置）" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="LongBreakIntervalBtn" Content="每 60 分" ToolTip="点击或滚轮切换长休间隔（45/50/60/90 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,6,0" Click="OnCycleLongBreakIntervalClick" PreviewMouseWheel="OnLongBreakIntervalWheel"/>
-                                    <Button x:Name="LongBreakDurationBtn" Content="休 5 分" ToolTip="点击或滚轮切换长休时长（3/5/10 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,10,0" Click="OnCycleLongBreakDurationClick" PreviewMouseWheel="OnLongBreakDurationWheel"/>
-                                    <CheckBox x:Name="LongBreakCheck" Style="{StaticResource ModernToggleSwitch}" Click="OnInstantToggleClick"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,7"/>
-
-                            <Grid Margin="0,0,0,7">
+                            <Grid Margin="0,0,0,9">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="远眺结束单声轻音提示" FontSize="12.5"/>
-                                    <TextBlock Text="20 秒远眺或离屏长休自然结束时轻响一声柔音，无需盯着屏幕看倒计时" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="休息结束轻音" FontSize="12.5"/>
+                                    <TextBlock Text="远眺或长休自然结束时轻响一声" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <Button Content="试听" ToolTip="试听休息结束轻音" Style="{StaticResource SubtlePillButton}" Padding="10,3.5" FontSize="11" Margin="0,0,10,0" Click="OnPreviewChimeClick"/>
@@ -553,23 +550,22 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,7"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
 
-                            <Grid Margin="0,0,0,7">
+                            <Grid Margin="0,0,0,9">
                                 <StackPanel>
-                                    <TextBlock Text="会议与全屏自动免打扰" FontSize="12.5"/>
-                                    <TextBlock Text="检测到会议应用、全屏演示或全屏看视频时自动静默延后（应用名单在「应用规则」配置）" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="会议与全屏免打扰" FontSize="12.5"/>
+                                    <TextBlock Text="会议或全屏视频期间静默延后" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="DndCheck" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Right" Click="OnInstantToggleClick"/>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,7"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
 
-                            <!-- Appearance Theme (Moved out of sidebar into System Preferences) -->
-                            <Grid Margin="0,0,0,7">
+                            <Grid Margin="0,0,0,9">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="外观主题" FontSize="12.5"/>
-                                    <TextBlock Text="默认按昼夜时段自动切换，也可固定为日间或夜间液态玻璃风格" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="按昼夜自动切换或固定主题" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <Border Background="{DynamicResource GlassSoftTileBrush}"
                                         BorderBrush="{DynamicResource ButtonBorderBrush}"
@@ -588,12 +584,12 @@
                                 </Border>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,7"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,9"/>
 
                             <Grid>
                                 <StackPanel>
-                                    <TextBlock Text="跟随 Windows 开机自启" FontSize="12.5"/>
-                                    <TextBlock Text="开机后静默常驻右下角托盘，不弹主窗口" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="开机自动启动" FontSize="12.5"/>
+                                    <TextBlock Text="开机后静默常驻系统托盘" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <CheckBox x:Name="AutoStartCheck" Style="{StaticResource ModernToggleSwitch}" HorizontalAlignment="Right" Click="OnInstantToggleClick"/>
                             </Grid>
@@ -601,7 +597,7 @@
                     </Border>
 
                     <!-- Clean Auto-Save Footer Row -->
-                    <Grid Grid.Row="2" Margin="2,2,2,0">
+                    <Grid Grid.Row="2" Margin="2,0,2,0">
                         <Button Content="打开本地日志目录"
                                 Foreground="{DynamicResource TextMutedBrush}"
                                 FontSize="11.5"
@@ -624,7 +620,7 @@
                             </Button.Template>
                         </Button>
                         <TextBlock x:Name="SaveFeedbackText"
-                                   Text="所有规则修改自动生效并保存"
+                                   Text="修改自动生效"
                                    FontSize="11.5"
                                    Foreground="{DynamicResource TextMutedBrush}"
                                    HorizontalAlignment="Right"
@@ -655,7 +651,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                                     <TextBlock Text="会议与免打扰应用" FontSize="13.5"/>
-                                    <TextBlock Text="处于前台或语音会议期间自动静默延后远眺提醒，绝不打断分享与沟通" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="前台或会议期间自动静默延后提醒" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Content="恢复默认"
@@ -711,7 +707,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                                     <TextBlock Text="忽略背景音频（纯音乐软件）" FontSize="13.5"/>
-                                    <TextBlock Text="后台播放音乐时不阻止离座自动休息判定（非前台浏览器的背景音频也会自动忽略）" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="后台听歌不阻止离座判定" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Content="恢复默认"
@@ -798,8 +794,8 @@
 
                     <!-- Clean Auto-Save Footer Row -->
                     <Grid Grid.Row="2" Margin="2,2,2,0">
-                        <TextBlock Text="提示：点右上角「+ 添加应用」可挑选运行中软件或本地 .exe，点标签 × 可移除" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="AppsFeedbackText" Text="修改自动生效并保存" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <TextBlock Text="点击标签 × 可移除" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="AppsFeedbackText" Text="修改自动生效" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                 </Grid>
             </Grid>

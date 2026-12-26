@@ -13,9 +13,15 @@ public sealed class AppSettings
     public int LongBreakDurationMinutes { get; set; } = 5;
 
     /// <summary>
-    /// Continuous keyboard/mouse idle seconds (when no audio/fullscreen DND) treated as natural rest.
+    /// Continuous keyboard/mouse idle seconds (when no audio/fullscreen DND) before treating as genuine away & resetting micro-break.
+    /// Default 120s (2 minutes) with zero mid-idle pausing so reading code/docs is never misclassified as rest.
     /// </summary>
-    public int AutoIdleResetSeconds { get; set; } = 60;
+    public int AutoIdleResetSeconds { get; set; } = 120;
+
+    /// <summary>
+    /// Seconds before the interval completes to show the non-activating top countdown pill (default 15s -> fullscreen at exact 20:00).
+    /// </summary>
+    public int ReminderLeadSeconds { get; set; } = 15;
 
     /// <summary>
     /// Max extra seconds to wait for a brief typing pause when 20-min threshold is reached.

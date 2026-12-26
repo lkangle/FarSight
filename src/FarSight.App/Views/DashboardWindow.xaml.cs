@@ -739,7 +739,7 @@ public partial class DashboardWindow : Window
             WorkIntervalSlider.Value = Math.Clamp(s.WorkIntervalMinutes, 5, 60);
             BreakDurationSlider.Value = Math.Clamp(s.BreakDurationSeconds, 10, 60);
             SnoozeMinutesSlider.Value = Math.Clamp(s.SnoozeMinutes, 1, 15);
-            AutoIdleResetSlider.Value = Math.Clamp(s.AutoIdleResetSeconds, 15, 180);
+            AutoIdleResetSlider.Value = Math.Clamp(s.AutoIdleResetSeconds, 30, 300);
             RefreshRuleSliderLabels();
             LongBreakCheck.IsChecked = s.EnableLongBreak;
             RefreshLongBreakPills();
@@ -1651,7 +1651,10 @@ public partial class DashboardWindow : Window
         WorkIntervalValText.Text = $"{(int)Math.Round(WorkIntervalSlider.Value)} 分钟";
         BreakDurationValText.Text = $"{(int)Math.Round(BreakDurationSlider.Value)} 秒";
         SnoozeMinutesValText.Text = $"{(int)Math.Round(SnoozeMinutesSlider.Value)} 分钟";
-        AutoIdleResetValText.Text = $"{(int)Math.Round(AutoIdleResetSlider.Value)} 秒";
+        int idleSec = (int)Math.Round(AutoIdleResetSlider.Value);
+        AutoIdleResetValText.Text = idleSec >= 60
+            ? (idleSec % 60 == 0 ? $"{idleSec / 60} 分钟" : $"{idleSec / 60} 分 {idleSec % 60} 秒")
+            : $"{idleSec} 秒";
     }
 
     private void OnResetScheduleClick(object sender, RoutedEventArgs e)

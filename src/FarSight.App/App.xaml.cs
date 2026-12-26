@@ -161,7 +161,10 @@ public partial class App : Application
     private void OnStatusUpdated(EngineStatus status)
     {
         // Only marshal to WPF UI thread when something visible or icon/tooltip actually needs updating
-        int bucket = (int)(status.WorkProgress * 12);
+        double remaining = status.State == EyeCareState.PossibleRest
+            ? 1.0
+            : Math.Clamp(1.0 - status.WorkProgress, 0.0, 1.0);
+        int bucket = (int)Math.Round(remaining * 12);
         int remMin = (status.WorkRemainingSeconds + 59) / 60;
         string nextTooltip = $"FarSight · 下次远眺约 {remMin} 分钟 | 亮度 {_coordinator?.CurrentBrightness}%";
         if (nextTooltip.Length > 63) nextTooltip = nextTooltip[..63];
@@ -195,13 +198,16 @@ public partial class App : Application
     {
         if (_trayIcon == null) return;
 
-        int bucket = (int)(status.WorkProgress * 12);
+        double remaining = status.State == EyeCareState.PossibleRest
+            ? 1.0
+            : Math.Clamp(1.0 - status.WorkProgress, 0.0, 1.0);
+        int bucket = (int)Math.Round(remaining * 12);
         if (status.State != _lastIconState || bucket != _lastIconBucket)
         {
             _lastIconState = status.State;
             _lastIconBucket = bucket;
 
-            var nextIcon = TrayIconGenerator.CreateIcon(status.State, status.WorkProgress);
+            var nextIcon = TrayIconGenerator.CreateIcon(status.State, remaining);
             _trayIcon.Icon = nextIcon;
             _currentTrayIconHandle?.Dispose();
             _currentTrayIconHandle = nextIcon;

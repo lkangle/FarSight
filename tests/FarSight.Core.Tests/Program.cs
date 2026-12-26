@@ -15,7 +15,7 @@ internal static class Program
         Console.WriteLine("=== FarSight.Core Automated Test Suite ===");
         Run("20-min work triggers reminder with smart typing delay", Test_20MinWork_TriggersReminder_AndSmartTypingDelay);
         Run("Guided 20s break resets work timer and records streak", Test_GuidedBreak_20s_ResetsWorkAndStreak);
-        Run("Natural 45s keyboard/mouse idle resets timer once", Test_NaturalIdle45s_ResetsTimer_AndStaysIdle);
+        Run("Natural 2-min idle keeps counting below threshold, resets micro-break at 120s and preserves long-break", Test_NaturalIdle45s_ResetsTimer_AndStaysIdle);
         Run("Audio playback during idle prevents false rest reset", Test_AudioPlayingDuringIdle_PreventsFalseRestReset);
         Run("Screen lock for 20s always triggers lock-rest reset", Test_ScreenLock20s_GuaranteedRestReset);
         Run("Meeting and fullscreen DND defers reminder gracefully", Test_MeetingAndFullscreenDnd_DefersReminder);
@@ -25,7 +25,7 @@ internal static class Program
         Run("TelemetryStore persistence and LLM report generation", Test_TelemetryStore_And_LlmReportGenerator);
         Run("Windows 11 Night Light CloudStore binary codec round-trip", Test_NightLightBlobCodec);
         Run("Dual-tier hourly long break preserves budget across 20s micro-breaks", Test_DualTierHourlyLongBreak);
-        Run("Default settings trigger reminder at exact 20:00 with zero lag", Test_DefaultSettings_TriggersReminderAtExact20Min);
+        Run("Default settings trigger 15s lead pill at 19:45 and reach 00:00 at 20:00", Test_DefaultSettings_TriggersReminderAtExact20Min);
         Run("Chromium multi-process audio matches foreground and ignores pure music", Test_ChromiumMultiProcessAudio_AndMusicIgnore);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
@@ -115,11 +115,13 @@ internal static class Program
     private static void Test_NaturalIdle45s_ResetsTimer_AndStaysIdle()
     {
         var clock = new FakeClock(new DateTime(2026, 12, 25, 15, 0, 0));
-        var settings = new AppSettings { WorkIntervalMinutes = 20, AutoIdleResetSeconds = 45 };
+        var settings = new AppSettings { WorkIntervalMinutes = 20, AutoIdleResetSeconds = 120 };
         var engine = new EyeCareEngine(settings, clock);
 
         int autoRests = 0;
+        int recordedStreak = -1;
         engine.EventRecorded += ev => { if (ev.Type == UsageEventType.AutoRestCompleted) autoRests++; };
+        engine.StreakCompleted += (sec, _, _) => recordedStreak = sec;
 
         var active = new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding);
         for (int i = 0; i < 300; i++)
@@ -128,15 +130,27 @@ internal static class Program
             engine.Tick(active);
         }
 
-        // User walks away for 120 seconds
-        for (int i = 1; i <= 120; i++)
+        // Reading docs / thinking motionless for 60s (<120s threshold): must stay Working, ZERO false rest!
+        for (int i = 1; i <= 60; i++)
         {
             clock.AdvanceSeconds(1);
-            engine.Tick(new ActivitySnapshot(5 + i, false, false, false, false, ActivityCategory.Coding));
+            engine.Tick(new ActivitySnapshot(i, false, false, false, false, ActivityCategory.Coding));
+        }
+        Assert(autoRests == 0 && engine.CurrentStatus.State == EyeCareState.Working,
+            $"60s motionless reading must stay Working (got state={engine.CurrentStatus.State}, autoRests={autoRests})");
+        Assert(engine.CurrentStatus.WorkSeconds == 360, $"Expected continuous counting 360s, got {engine.CurrentStatus.WorkSeconds}");
+
+        // Continues idle through 120s -> triggers exactly 1 AutoRestCompleted and rolls back idle seconds from streak
+        for (int i = 61; i <= 360; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, false, false, false, ActivityCategory.Coding));
         }
 
         Assert(autoRests == 1, $"Expected exactly 1 AutoRestCompleted, got {autoRests}");
-        Assert(engine.CurrentStatus.WorkSeconds == 0, "Expected WorkSeconds to stay 0 while still idle");
+        Assert(recordedStreak == 300, $"Expected streak rolled back to 300s (true departure), got {recordedStreak}");
+        Assert(engine.CurrentStatus.WorkSeconds == 0, "Expected WorkSeconds to stay 0 while still away");
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds == 300, $"Expected hourly long-break preserved at 300s (no idle auto-reset), got {engine.CurrentStatus.LongBreakWorkSeconds}");
         Assert(engine.CurrentStatus.State == EyeCareState.PossibleRest, "Expected PossibleRest while still away");
     }
 
@@ -213,7 +227,7 @@ internal static class Program
     private static void Test_SnoozeAndSkip_PreserveContinuousStreak()
     {
         var clock = new FakeClock(new DateTime(2026, 12, 25, 13, 0, 0));
-        var settings = new AppSettings { WorkIntervalMinutes = 1, SnoozeMinutes = 2, SmartTypingDelayMaxSeconds = 0 };
+        var settings = new AppSettings { WorkIntervalMinutes = 1, SnoozeMinutes = 2, SmartTypingDelayMaxSeconds = 0, ReminderLeadSeconds = 0 };
         var engine = new EyeCareEngine(settings, clock);
 
         int reminders = 0;
@@ -430,7 +444,8 @@ internal static class Program
             EnableLongBreak = true,
             LongBreakIntervalMinutes = 60,
             LongBreakDurationMinutes = 5,
-            SmartTypingDelayMaxSeconds = 0
+            SmartTypingDelayMaxSeconds = 0,
+            ReminderLeadSeconds = 0
         };
         var engine = new EyeCareEngine(settings, clock);
 
@@ -472,21 +487,30 @@ internal static class Program
     private static void Test_DefaultSettings_TriggersReminderAtExact20Min()
     {
         var clock = new FakeClock(new DateTime(2026, 12, 26, 0, 30, 0));
-        var settings = new AppSettings(); // Default SmartTypingDelayMaxSeconds == 0
+        var settings = new AppSettings(); // Default SmartTypingDelayMaxSeconds == 0, ReminderLeadSeconds == 15
         var engine = new EyeCareEngine(settings, clock);
 
         int reminderCount = 0;
         engine.ReminderTriggered += () => reminderCount++;
 
         var activeTyping = new ActivitySnapshot(0.1, false, false, false, false, ActivityCategory.Coding, null, "Antigravity");
-        for (int i = 0; i < 1200; i++)
+        for (int i = 0; i < 1185; i++)
         {
             clock.AdvanceSeconds(1);
             engine.Tick(activeTyping);
         }
 
-        Assert(reminderCount == 1, $"Default settings must trigger reminder at exact 1200s even while typing, got {reminderCount}");
-        Assert(engine.CurrentStatus.State == EyeCareState.Reminding, "Expected Reminding immediately at 20:00");
+        Assert(reminderCount == 1, $"Default settings must trigger 15s lead capsule at 19:45 (1185s), got {reminderCount}");
+        Assert(engine.CurrentStatus.State == EyeCareState.Reminding, "Expected Reminding at 19:45");
+        Assert(engine.CurrentStatus.WorkRemainingSeconds == 15, $"Expected 15s remaining at 19:45, got {engine.CurrentStatus.WorkRemainingSeconds}");
+
+        // Next 15s count smoothly down to 00:00 while pill perimeter ring unwinds
+        for (int i = 0; i < 15; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(activeTyping);
+        }
+        Assert(engine.CurrentStatus.WorkRemainingSeconds == 0, "Expected 00:00 remaining at exact 20:00");
     }
 
     private static void Test_ChromiumMultiProcessAudio_AndMusicIgnore()

@@ -40,9 +40,10 @@ internal static class TrayIconGenerator
             _ => Color.FromArgb(255, 220, 135, 102)                           // Warm peach terracotta
         };
 
-        float sweep = (float)(Math.Clamp(progress, 0.05, 1.0) * 360.0);
-        using (var arcPen = new Pen(accent, 3.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        float sweep = (float)(Math.Clamp(progress, 0.0, 1.0) * 360.0);
+        if (sweep >= 1.0f)
         {
+            using var arcPen = new Pen(accent, 3.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
             g.DrawArc(arcPen, 4.5f, 4.5f, size - 9, size - 9, -90, sweep);
         }
 

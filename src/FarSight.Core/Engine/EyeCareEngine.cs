@@ -60,6 +60,9 @@ public sealed class EyeCareEngine
         int idleResetTarget = Math.Max(breakTarget, _settings.AutoIdleResetSeconds);
         int longWorkTarget = Math.Max(workTarget, _settings.LongBreakIntervalMinutes * 60);
         int longBreakTarget = Math.Max(60, _settings.LongBreakDurationMinutes * 60);
+        int leadSeconds = _settings.SmartTypingDelayMaxSeconds > 0
+            ? 0
+            : Math.Clamp(_settings.ReminderLeadSeconds, 0, Math.Max(0, workTarget - 10));
 
         // 1. Manually paused: do nothing except keep status fresh
         if (_state == EyeCareState.ManuallyPaused)
@@ -80,7 +83,7 @@ public sealed class EyeCareEngine
             return;
         }
 
-        // 3. Session locked (Win+L / screen off) -> always guaranteed genuine rest
+        // 3. Session locked (Win+L / screen off) -> guaranteed micro-break rest (does NOT auto-reset hourly long break)
         if (snapshot.IsSessionLocked)
         {
             if (_state == EyeCareState.Reminding)
@@ -89,11 +92,6 @@ public sealed class EyeCareEngine
             }
 
             _naturalAwayTotalSeconds++;
-            if (_naturalAwayTotalSeconds >= longBreakTarget && _longBreakWorkSeconds > 0)
-            {
-                _longBreakWorkSeconds = 0;
-                _isCurrentCycleLongBreak = false;
-            }
 
             if (!_restCompletedDuringCurrentIdle)
             {
@@ -116,50 +114,63 @@ public sealed class EyeCareEngine
         bool sensorConfirmsAway = presence.State is PresenceState.Away or PresenceState.LookingAway;
         bool sensorConfirmsLookingAtScreen = presence.State == PresenceState.Present;
 
-        // 5. Determine whether the user is genuinely resting vs actively staring at the screen
+        // 5. Determine whether the user has genuinely walked away (NO noisy 5s mid-pause while reading code/docs!)
         bool passiveWatching = snapshot.IsAudioPlaying || snapshot.IsFullscreenApp || snapshot.IsMeetingActive;
-        bool isIdleEnough = snapshot.IdleSeconds >= 5.0;
+        bool reachedIdleReset = snapshot.IdleSeconds >= idleResetTarget && !passiveWatching && !sensorConfirmsLookingAtScreen;
 
-        bool canCountAsRest = sensorConfirmsAway ||
-                              (isIdleEnough && !passiveWatching && !sensorConfirmsLookingAtScreen);
-
-        if (canCountAsRest)
+        if (sensorConfirmsAway)
         {
             _naturalAwayTotalSeconds++;
-            if (_naturalAwayTotalSeconds >= longBreakTarget && _longBreakWorkSeconds > 0)
-            {
-                _longBreakWorkSeconds = 0;
-                _isCurrentCycleLongBreak = false;
-            }
 
             if (!_restCompletedDuringCurrentIdle)
             {
-                if (_state == EyeCareState.Reminding)
-                {
-                    // Keep reminder up until auto-rest threshold completes, or dismiss once rest finishes
-                }
-                else if (_state != EyeCareState.Snoozed)
+                if (_state != EyeCareState.Reminding && _state != EyeCareState.Snoozed)
                 {
                     _state = EyeCareState.PossibleRest;
                 }
-
                 _restElapsedSeconds++;
-                int neededRest = sensorConfirmsAway ? breakTarget : idleResetTarget;
-                if (_restElapsedSeconds >= neededRest)
+                if (_restElapsedSeconds >= breakTarget)
                 {
-                    if (_state == EyeCareState.Reminding)
-                    {
-                        ReminderDismissed?.Invoke();
-                    }
-                    CompleteNaturalRest(
-                        now,
-                        UsageEventType.AutoRestCompleted,
-                        sensorConfirmsAway ? "离座/移开视线自动休息" : $"键鼠空闲 {neededRest}s 自动休息");
+                    if (_state == EyeCareState.Reminding) ReminderDismissed?.Invoke();
+                    CompleteNaturalRest(now, UsageEventType.AutoRestCompleted, "离座/移开视线自动休息");
                 }
             }
             else
             {
-                // Already rested during this idle span; wait quietly until user resumes activity
+                _state = EyeCareState.PossibleRest;
+            }
+
+            EmitStatus(now);
+            return;
+        }
+
+        if (reachedIdleReset)
+        {
+            if (!_restCompletedDuringCurrentIdle)
+            {
+                if (_state == EyeCareState.Reminding)
+                {
+                    ReminderDismissed?.Invoke();
+                }
+
+                // Credit the full idleResetTarget span already spent away and roll back the (idleResetTarget - 1)
+                // preceding ticks that had been counted before IdleSeconds hit idleResetTarget.
+                int rollbackSec = Math.Max(0, idleResetTarget - 1);
+                _naturalAwayTotalSeconds = idleResetTarget;
+                _restElapsedSeconds = idleResetTarget;
+                _continuousStreakSeconds = Math.Max(0, _continuousStreakSeconds - rollbackSec);
+                _longBreakWorkSeconds = Math.Max(0, _longBreakWorkSeconds - rollbackSec);
+
+                DateTime trueDeparture = now.AddSeconds(-idleResetTarget);
+                CompleteNaturalRest(
+                    trueDeparture,
+                    UsageEventType.AutoRestCompleted,
+                    $"键鼠闲置 {idleResetTarget}s 自动休息");
+            }
+            else
+            {
+                _naturalAwayTotalSeconds++;
+                _restElapsedSeconds++;
                 _state = EyeCareState.PossibleRest;
             }
 
@@ -223,9 +234,10 @@ public sealed class EyeCareEngine
             return;
         }
 
-        // 8. Already reminding -> keep showing until user acts or rests
+        // 8. Already reminding -> keep advancing work countdown smoothly to workTarget during 15s lead window
         if (_state == EyeCareState.Reminding)
         {
+            _workSeconds = Math.Min(_workSeconds + 1, workTarget);
             EmitStatus(now);
             return;
         }
@@ -234,10 +246,12 @@ public sealed class EyeCareEngine
         _state = EyeCareState.Working;
         _workSeconds++;
 
-        bool longBreakDue = _settings.EnableLongBreak && _longBreakWorkSeconds >= longWorkTarget;
-        if (_workSeconds >= workTarget || longBreakDue)
+        int workTriggerThreshold = Math.Max(1, workTarget - leadSeconds);
+        int longTriggerThreshold = Math.Max(1, longWorkTarget - leadSeconds);
+        bool longBreakDue = _settings.EnableLongBreak && _longBreakWorkSeconds >= longTriggerThreshold;
+        if (_workSeconds >= workTriggerThreshold || longBreakDue)
         {
-            // Smart typing delay: if user is mid-keystroke (< 3s since input), wait briefly for a natural pause
+            // Optional legacy smart typing delay (default 0)
             bool activelyTyping = snapshot.IdleSeconds < 3.0;
             if (activelyTyping && _smartDelaySeconds < _settings.SmartTypingDelayMaxSeconds)
             {

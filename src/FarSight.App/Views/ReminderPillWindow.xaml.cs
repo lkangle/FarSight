@@ -8,7 +8,7 @@ namespace FarSight.App.Views;
 
 public partial class ReminderPillWindow : Window
 {
-    private const double AutoEnterTotalSeconds = 10.0;
+    private const double AutoEnterTotalSeconds = 15.0;
     private readonly AppCoordinator _coordinator;
     private readonly DispatcherTimer _countdownTimer;
     private double _remainingSeconds = AutoEnterTotalSeconds;
@@ -37,15 +37,15 @@ public partial class ReminderPillWindow : Window
 
         if (_isLongBreak)
         {
-            int longMins = Math.Max(_coordinator.Settings.LongBreakIntervalMinutes, st.LongBreakWorkSeconds / 60);
+            int longMins = Math.Max(1, _coordinator.Settings.LongBreakIntervalMinutes);
             int longDur = _coordinator.Settings.LongBreakDurationMinutes;
-            TitleText.Text = $"已累计用眼 {longMins} 分钟 · 离屏长休 {longDur} 分钟";
+            TitleText.Text = $"即将满 {longMins} 分钟 · 离屏长休 {longDur} 分钟";
         }
         else
         {
-            int mins = Math.Max(1, st.WorkSeconds / 60);
+            int mins = Math.Max(1, _coordinator.Settings.WorkIntervalMinutes);
             int breakSec = _coordinator.Settings.BreakDurationSeconds;
-            TitleText.Text = $"已连续用眼 {mins} 分钟 · 远眺 {breakSec} 秒";
+            TitleText.Text = $"即将满 {mins} 分钟 · 远眺 {breakSec} 秒";
         }
         SnoozeBtn.Content = $"延后 {_coordinator.Settings.SnoozeMinutes}m";
 

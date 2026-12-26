@@ -24,11 +24,11 @@
                 <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                 <StackPanel Margin="0,0,14,0" VerticalAlignment="Center" MinWidth="228">
                     <TextBlock x:Name="TitleText"
-                               Text="已连续用眼 20 分钟 · 远眺 20 秒"
+                               Text="即将满 20 分钟 · 远眺 20 秒"
                                FontSize="13"
                                Foreground="{DynamicResource TextPrimaryBrush}"/>
                     <TextBlock x:Name="SubtitleText"
-                               Text="10 秒后自动进入全屏远眺（悬停暂停）"
+                               Text="15 秒后自动进入全屏远眺（悬停暂停）"
                                FontSize="11"
                                Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
@@ -39,7 +39,7 @@
                         MinWidth="40"
                         VerticalAlignment="Center">
                     <TextBlock x:Name="CountdownBadgeText"
-                               Text="10s"
+                               Text="15s"
                                FontSize="12"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource AccentBrush}"
