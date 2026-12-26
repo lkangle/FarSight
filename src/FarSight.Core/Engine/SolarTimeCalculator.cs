@@ -67,12 +67,22 @@ public static class SolarTimeCalculator
     }
 
     /// <summary>
-    /// Computes the 5 Shanghai seasonal node timestamps (in minutes from midnight) for the given date:
-    /// Node 0 (晨间唤醒): sunrise + 60m, clamped to [07:00, 08:15]
-    /// Node 1 (日落前):   sunset - 30m (end of neutral 6500K daytime plateau)
-    /// Node 2 (傍晚日落): sunset + 45m (civil dusk warm transition)
-    /// Node 3 (夜间护眼): 21:00 (DLMO bedtime anchor, >= Node 2 + 45m)
-    /// Node 4 (深夜稳态): 23:00 (late-night steady state, >= Node 3 + 60m)
+    /// Returns true if the given local time is before today's sunrise or at/after today's sunset.
+    /// Used by Auto Theme so UI dark mode tracks real seasonal daylight instead of a hardcoded clock hour.
+    /// </summary>
+    public static bool IsNightTime(DateTime now)
+    {
+        var (sunrise, sunset) = ComputeShanghaiSolarTimes(now);
+        var tod = now.TimeOfDay;
+        return tod < sunrise || tod >= sunset;
+    }
+
+    /// <summary>
+    /// Computes the 4 seasonal stage start times (in minutes from midnight) for the given date:
+    /// Stage 0 (日出): today's sunrise (60m ramp up to daytime neutral 6500K plateau)
+    /// Stage 1 (日落): today's sunset  (60m ramp down to evening warm plateau)
+    /// Stage 2 (夜间): 21:00           (Brown et al. 2022 pre-bedtime 3h anchor)
+    /// Stage 3 (深夜): 23:00           (late-night steady plateau through sunrise)
     /// </summary>
     public static int[] ComputeSeasonalNodeMinutes(DateTime date)
     {
@@ -80,23 +90,22 @@ public static class SolarTimeCalculator
         int sunriseMin = (int)Math.Round(sunrise.TotalMinutes);
         int sunsetMin = (int)Math.Round(sunset.TotalMinutes);
 
-        int n0 = RoundTo5(Math.Clamp(sunriseMin + 60, 7 * 60, 8 * 60 + 15));
-        int n1 = RoundTo5(Math.Clamp(sunsetMin - 30, n0 + 180, 19 * 60));
-        int n2 = RoundTo5(Math.Clamp(sunsetMin + 45, n1 + 60, 20 * 60 + 15));
-        int n3 = RoundTo5(Math.Max(21 * 60, n2 + 45));
-        int n4 = RoundTo5(Math.Clamp(Math.Max(23 * 60, n3 + 60), n3 + 30, 23 * 60 + 55));
+        int n0 = RoundTo5(Math.Clamp(sunriseMin, 4 * 60 + 30, 8 * 60));
+        int n1 = RoundTo5(Math.Clamp(sunsetMin, n0 + 240, 19 * 60 + 30));
+        int n2 = RoundTo5(Math.Max(21 * 60, n1 + 60));
+        int n3 = RoundTo5(Math.Clamp(Math.Max(23 * 60, n2 + 60), n2 + 60, 23 * 60 + 55));
 
-        return new[] { n0, n1, n2, n3, n4 };
+        return new[] { n0, n1, n2, n3 };
     }
 
     /// <summary>
-    /// Returns a 5-point schedule with Shanghai seasonal timestamps applied for the given date
-    /// while preserving each node's Brightness and Kelvin values.
+    /// Returns a 4-stage schedule with seasonal sunrise/sunset timestamps applied for the given date
+    /// while preserving each stage's Brightness and Kelvin values.
     /// </summary>
     public static List<SchedulePoint> ApplySeasonalSolarTimes(IReadOnlyList<SchedulePoint> source, DateTime date)
     {
         var ordered = source.OrderBy(p => p.TotalMinutes).ToList();
-        if (ordered.Count != 5)
+        if (ordered.Count != 4)
         {
             return ordered.Select(p => new SchedulePoint
             {
@@ -108,8 +117,8 @@ public static class SolarTimeCalculator
         }
 
         int[] mins = ComputeSeasonalNodeMinutes(date);
-        var result = new List<SchedulePoint>(5);
-        for (int i = 0; i < 5; i++)
+        var result = new List<SchedulePoint>(4);
+        for (int i = 0; i < 4; i++)
         {
             result.Add(new SchedulePoint
             {
@@ -124,14 +133,14 @@ public static class SolarTimeCalculator
     }
 
     /// <summary>
-    /// Returns true if the 5 schedule points match Shanghai's seasonal node timestamps for the given date.
+    /// Returns true if the 4 schedule stages match seasonal sunrise/sunset timestamps for the given date.
     /// </summary>
     public static bool MatchesSeasonalTimes(IReadOnlyList<SchedulePoint> points, DateTime date)
     {
-        if (points.Count != 5) return false;
+        if (points.Count != 4) return false;
         int[] expected = ComputeSeasonalNodeMinutes(date);
         var ordered = points.OrderBy(p => p.TotalMinutes).ToList();
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
             if (ordered[i].TotalMinutes != expected[i])
             {

@@ -325,8 +325,8 @@
                 <Grid x:Name="PageDisplay" Grid.Row="1" Margin="0,12,0,0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <!-- Top Bar -->
@@ -368,13 +368,17 @@
                         </Grid>
                     </Border>
 
-                    <!-- Middle: Live 24-Hour Smooth Curve Visualization -->
+                    <!-- Middle: Live 24-Hour Smooth Curve Visualization (Expands to fill available space) -->
                     <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12" Margin="0,0,0,12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="24 小时护眼曲线" FontSize="13"/>
-                                    <TextBlock x:Name="CurveSeasonSubText" Text="· 上海四季自适应" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    <TextBlock x:Name="CurveSeasonSubText" Text="· 四季自适应" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0"/>
@@ -385,18 +389,18 @@
                                     <TextBlock Text="当前时刻" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 </StackPanel>
                             </Grid>
-                            <Border CornerRadius="10" ClipToBounds="True" Background="{DynamicResource BgCardSoftBrush}">
-                                <Canvas x:Name="CurveCanvas" Height="116" Background="Transparent" ClipToBounds="True" SizeChanged="OnCurveCanvasSizeChanged"/>
+                            <Border Grid.Row="1" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource BgCardSoftBrush}">
+                                <Canvas x:Name="CurveCanvas" MinHeight="126" Background="Transparent" ClipToBounds="True" SizeChanged="OnCurveCanvasSizeChanged"/>
                             </Border>
-                        </StackPanel>
+                        </Grid>
                     </Border>
 
-                    <!-- Bottom: Compact Clean 5-Node Table -->
-                    <Border Grid.Row="2" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12">
+                    <!-- Bottom: Compact Clean 4-Stage Table -->
+                    <Border Grid.Row="2" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,11">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
@@ -568,7 +572,7 @@
                             <Grid Margin="0,0,0,9">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="外观主题" FontSize="12.5"/>
-                                    <TextBlock Text="按昼夜自动切换或固定主题" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="随日出日落自动切换（深色系统优先）" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                 </StackPanel>
                                 <Border Background="{DynamicResource GlassSoftTileBrush}"
                                         BorderBrush="{DynamicResource ButtonBorderBrush}"

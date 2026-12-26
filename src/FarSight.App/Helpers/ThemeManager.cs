@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Media;
+using FarSight.Core.Engine;
 using Microsoft.Win32;
 
 namespace FarSight.App.Helpers;
 
 /// <summary>
-/// Manages instant live switching between Warm Day (Cream & Terracotta) and Warm Night (Espresso & Amber) palettes.
+/// Manages instant live switching between Warm Day (Cream &amp; Terracotta) and Warm Night (Espresso &amp; Amber) palettes.
+/// Auto mode prioritizes Windows dark mode and otherwise tracks today's real sunrise and sunset.
 /// </summary>
 public static class ThemeManager
 {
@@ -21,7 +23,7 @@ public static class ThemeManager
     {
         "Dark" => true,
         "Light" => false,
-        _ => IsWindowsSystemDarkMode() || (now.Hour >= 19 && (now.Hour > 19 || now.Minute >= 30)) || now.Hour < 7
+        _ => IsWindowsSystemDarkMode() || SolarTimeCalculator.IsNightTime(now)
     };
 
     private static bool IsWindowsSystemDarkMode()

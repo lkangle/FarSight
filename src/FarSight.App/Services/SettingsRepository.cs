@@ -44,14 +44,25 @@ public sealed class SettingsRepository
             var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
             if (loaded != null)
             {
+                bool migrated = false;
                 if (loaded.DisplaySchedule == null || loaded.DisplaySchedule.Count == 0)
                 {
                     loaded.DisplaySchedule = AppSettings.CreateDefaultSchedule();
+                    migrated = true;
+                }
+                else if (loaded.DisplaySchedule.Count == 5)
+                {
+                    loaded.DisplaySchedule = AppSettings.MigrateLegacy5To4(loaded.DisplaySchedule);
+                    migrated = true;
                 }
                 // Migrate legacy 90s silent typing deferral (not exposed in UI) to instant 0s non-activating pill
                 if (loaded.SmartTypingDelayMaxSeconds >= 90)
                 {
                     loaded.SmartTypingDelayMaxSeconds = 0;
+                    migrated = true;
+                }
+                if (migrated)
+                {
                     Save(loaded);
                 }
                 return loaded;

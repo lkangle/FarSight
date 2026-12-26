@@ -100,21 +100,19 @@ public sealed class AppSettings
         "长期高频盯屏的桌面电脑用户，目标是落实 20-20-20 远眺、减少连续长时间盯屏并优化夜间屏幕亮度与色温。";
 
     /// <summary>
-    /// Evidence-based indoor office/home curve grounded in ISO 9241-303 (120-200 cd/m2 indoor comfort)
-    /// and AAO ambient-matching guidelines for a ~350 cd/m2 monitor (e.g. Dell S2725QS),
-    /// avoiding overly dim/muddy contrast collapse and excessive orange tint during evening coding.
+    /// Evidence-based 4-stage circadian schedule (Sunrise / Sunset / Night / Late Night) with
+    /// automatic 60-minute smooth transitions between plateaus (aligned with f.lux &amp; Brown et al. 2022).
     /// </summary>
     public static List<SchedulePoint> CreateDefaultSchedule() => new()
     {
-        new SchedulePoint { Hour = 8, Minute = 30, Brightness = 68, Kelvin = 6500 },
-        new SchedulePoint { Hour = 17, Minute = 30, Brightness = 65, Kelvin = 6500 },
-        new SchedulePoint { Hour = 19, Minute = 30, Brightness = 58, Kelvin = 5800 },
+        new SchedulePoint { Hour = 6, Minute = 30, Brightness = 68, Kelvin = 6500 },
+        new SchedulePoint { Hour = 18, Minute = 0, Brightness = 58, Kelvin = 5800 },
         new SchedulePoint { Hour = 21, Minute = 0, Brightness = 52, Kelvin = 5300 },
         new SchedulePoint { Hour = 23, Minute = 0, Brightness = 45, Kelvin = 4800 }
     };
 
     /// <summary>
-    /// Builds a first-run schedule anchored to the user's current monitor brightness so launching
+    /// Builds a first-run 4-stage schedule anchored to the user's current monitor brightness so launching
     /// FarSight for the first time NEVER unexpectedly brightens their screen.
     /// </summary>
     public static List<SchedulePoint> CreateAdaptiveSchedule(int currentMonitorBrightness)
@@ -126,18 +124,33 @@ public sealed class AppSettings
         }
 
         int day = cur;
-        int afternoon = Math.Max(15, day - 3);
         int sunset = Math.Max(15, (int)Math.Round(day * 0.85));
         int night = Math.Max(15, (int)Math.Round(day * 0.76));
         int lateNight = Math.Max(15, (int)Math.Round(day * 0.66));
 
         return new()
         {
-            new SchedulePoint { Hour = 8, Minute = 30, Brightness = day, Kelvin = 6500 },
-            new SchedulePoint { Hour = 17, Minute = 30, Brightness = afternoon, Kelvin = 6500 },
-            new SchedulePoint { Hour = 19, Minute = 30, Brightness = sunset, Kelvin = 5800 },
+            new SchedulePoint { Hour = 6, Minute = 30, Brightness = day, Kelvin = 6500 },
+            new SchedulePoint { Hour = 18, Minute = 0, Brightness = sunset, Kelvin = 5800 },
             new SchedulePoint { Hour = 21, Minute = 0, Brightness = night, Kelvin = 5300 },
             new SchedulePoint { Hour = 23, Minute = 0, Brightness = lateNight, Kelvin = 4800 }
+        };
+    }
+
+    /// <summary>
+    /// Migrates legacy 5-node schedules (which had a redundant daytime-end inflection point)
+    /// into the cleaner 4-stage plateau schedule while preserving custom brightness/kelvin preferences.
+    /// </summary>
+    public static List<SchedulePoint> MigrateLegacy5To4(IReadOnlyList<SchedulePoint> legacy)
+    {
+        var ordered = legacy.OrderBy(p => p.TotalMinutes).ToList();
+        if (ordered.Count != 5) return ordered;
+        return new()
+        {
+            new SchedulePoint { Hour = 6, Minute = 30, Brightness = ordered[0].Brightness, Kelvin = ordered[0].Kelvin },
+            new SchedulePoint { Hour = 18, Minute = 0, Brightness = ordered[2].Brightness, Kelvin = ordered[2].Kelvin },
+            new SchedulePoint { Hour = 21, Minute = 0, Brightness = ordered[3].Brightness, Kelvin = ordered[3].Kelvin },
+            new SchedulePoint { Hour = 23, Minute = 0, Brightness = ordered[4].Brightness, Kelvin = ordered[4].Kelvin }
         };
     }
 }

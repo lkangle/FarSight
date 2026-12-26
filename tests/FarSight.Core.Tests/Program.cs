@@ -29,6 +29,7 @@ internal static class Program
         Run("Chromium multi-process audio matches foreground and ignores pure music", Test_ChromiumMultiProcessAudio_AndMusicIgnore);
         Run("First-run adaptive schedule never brightens monitor and keeps daytime 6500K", Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor);
         Run("Shanghai four-season solar schedule adapts sunrise/sunset across all 365 days", Test_SolarTimeCalculator_ShanghaiSeasons);
+        Run("Post-video silence or episode switch preserves full 2-min away grace", Test_VideoWatching_BriefSilenceAfterLongWatch_DoesNotInstantReset);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
         return _failed == 0 ? 0 : 1;
@@ -287,18 +288,28 @@ internal static class Program
 
     private static void Test_DisplayScheduleCalculator()
     {
-        var settings = new AppSettings { AutoSeasonalSolarEnabled = false }; // Fixed baseline Auto schedule
+        var settings = new AppSettings { AutoSeasonalSolarEnabled = false }; // Fixed 4-stage baseline (06:30 / 18:00 / 21:00 / 23:00)
 
+        // Daytime plateau (noon) must stay exact 68% / 6500K with zero daytime Night Light
         var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 12, 0, 0), settings);
-        Assert(noon.Brightness >= 65 && noon.Brightness <= 68, $"Expected noon brightness 65-68, got {noon.Brightness}");
-        Assert(noon.Kelvin >= 6300 && noon.Kelvin <= 6500, $"Expected noon kelvin 6300-6500, got {noon.Kelvin}");
+        Assert(noon.Brightness == 68 && noon.Kelvin == 6500, $"Expected noon plateau 68%/6500K, got {noon.Brightness}%/{noon.Kelvin}K");
 
-        // Midpoint between 19:30 (58%, 5800K) and 21:00 (52%, 5300K) => 20:15 should be ~55%, 5550K
-        var eve = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 20, 15, 0), settings);
-        Assert(eve.Brightness == 55, $"Expected 20:15 brightness 55, got {eve.Brightness}");
-        Assert(Math.Abs(eve.Kelvin - 5550) <= 5, $"Expected 20:15 kelvin ~5550, got {eve.Kelvin}");
+        // Exact knot hits at Sunset (18:00), Night (21:00), and Late Night (23:00)
+        var at18 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 18, 0, 0), settings);
+        var at21 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 21, 0, 0), settings);
+        var at23 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 23, 0, 0), settings);
+        Assert(at18.Brightness == 58 && at18.Kelvin == 5800, $"Expected 18:00 exact 58%/5800K, got {at18.Brightness}%/{at18.Kelvin}K");
+        Assert(at21.Brightness == 52 && at21.Kelvin == 5300, $"Expected 21:00 exact 52%/5300K, got {at21.Brightness}%/{at21.Kelvin}K");
+        Assert(at23.Brightness == 45 && at23.Kelvin == 4800, $"Expected 23:00 exact 45%/4800K, got {at23.Brightness}%/{at23.Kelvin}K");
 
-        // Late night 01:30 AM must stay steady at night plateau (45%, 4800K)
+        // Continuous smooth monotone descent across 18:00 -> 21:00 -> 23:00 (NO flat evening shelves!)
+        var at19 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 19, 0, 0), settings);
+        var at20 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 20, 0, 0), settings);
+        var at22 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 22, 0, 0), settings);
+        Assert(at18.Kelvin > at19.Kelvin && at19.Kelvin > at20.Kelvin && at20.Kelvin > at21.Kelvin && at21.Kelvin > at22.Kelvin && at22.Kelvin > at23.Kelvin,
+            $"Expected continuous monotone evening descent, got {at18.Kelvin}->{at19.Kelvin}->{at20.Kelvin}->{at21.Kelvin}->{at22.Kelvin}->{at23.Kelvin}");
+
+        // Late night 01:30 AM must stay steady at Late Night plateau (45%, 4800K)
         var lateNight = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 1, 30, 0), settings);
         Assert(lateNight.Brightness == 45 && lateNight.Kelvin == 4800,
             $"Expected 01:30 AM plateau 45%/4800K, got {lateNight.Brightness}%/{lateNight.Kelvin}K");
@@ -546,17 +557,29 @@ internal static class Program
 
     private static void Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor()
     {
-        // User who prefers 40% daytime brightness -> first-run schedule must NEVER exceed 40%
+        // User who prefers 40% daytime brightness -> first-run 4-stage schedule must NEVER exceed 40%
         var low = AppSettings.CreateAdaptiveSchedule(40);
-        Assert(low.Count == 5, "Expected 5 schedule nodes");
+        Assert(low.Count == 4, "Expected 4 schedule stages");
         Assert(low.All(p => p.Brightness <= 40), "Adaptive schedule must never brighten above user's 40% current brightness");
-        Assert(low[0].Brightness == 40 && low[0].Kelvin == 6500, "08:30 should anchor at 40% / 6500K");
-        Assert(low[1].Kelvin == 6500, "17:30 should remain neutral 6500K so daytime Night Light is never triggered");
-        Assert(low[4].Brightness < low[0].Brightness && low[4].Kelvin == 4800, "23:00 should gently step down brightness and warm to 4800K");
+        Assert(low[0].Brightness == 40 && low[0].Kelvin == 6500, "Sunrise stage should anchor at 40% / 6500K");
+        Assert(low[3].Brightness < low[0].Brightness && low[3].Kelvin == 4800, "Late-night stage should gently step down brightness and warm to 4800K");
+
+        // Legacy 5-node migration preserves custom brightness/kelvin cleanly into 4 stages
+        var legacy5 = new List<SchedulePoint>
+        {
+            new() { Hour = 8, Minute = 30, Brightness = 50, Kelvin = 6500 },
+            new() { Hour = 17, Minute = 30, Brightness = 48, Kelvin = 6500 },
+            new() { Hour = 19, Minute = 30, Brightness = 42, Kelvin = 5700 },
+            new() { Hour = 21, Minute = 0, Brightness = 38, Kelvin = 5200 },
+            new() { Hour = 23, Minute = 0, Brightness = 32, Kelvin = 4700 }
+        };
+        var migrated = AppSettings.MigrateLegacy5To4(legacy5);
+        Assert(migrated.Count == 4 && migrated[0].Brightness == 50 && migrated[1].Kelvin == 5700 && migrated[3].Brightness == 32,
+            "Legacy 5-node schedule must migrate cleanly to 4 stages preserving user preferences");
 
         // User at 95% overly bright screen -> safely caps at standard 68% daytime ceiling
         var high = AppSettings.CreateAdaptiveSchedule(95);
-        Assert(high[0].Brightness == 68 && high[1].Kelvin == 6500, "High monitor brightness should cap at standard 68% / 6500K");
+        Assert(high[0].Brightness == 68 && high[0].Kelvin == 6500, "High monitor brightness should cap at standard 68% / 6500K");
 
         // Verify daytime noon interpolation stays at 6500K (zero daytime Night Light flash)
         var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 12, 0, 0), new AppSettings());
@@ -565,10 +588,12 @@ internal static class Program
 
     private static void Test_SolarTimeCalculator_ShanghaiSeasons()
     {
-        // 1. Verify NOAA solar accuracy for Shanghai (31.23°N, 121.47°E, UTC+8) across 4 seasons
+        // 1. Verify NOAA solar accuracy across 4 seasons + IsNightTime for Auto Theme
         var (winRise, winSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 12, 22));
         Assert(winRise >= new TimeSpan(6, 44, 0) && winRise <= new TimeSpan(6, 56, 0), $"Winter sunrise expected ~06:50, got {winRise}");
         Assert(winSet >= new TimeSpan(16, 50, 0) && winSet <= new TimeSpan(17, 2, 0), $"Winter sunset expected ~16:56, got {winSet}");
+        Assert(SolarTimeCalculator.IsNightTime(new DateTime(2026, 12, 26, 18, 30, 0)), "Winter 18:30 is after 16:58 sunset -> must be Night/Dark");
+        Assert(!SolarTimeCalculator.IsNightTime(new DateTime(2026, 12, 26, 12, 0, 0)), "Winter 12:00 must be Day/Light");
 
         var (sprRise, sprSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 3, 21));
         Assert(sprRise >= new TimeSpan(5, 50, 0) && sprRise <= new TimeSpan(6, 4, 0), $"Spring sunrise expected ~05:56, got {sprRise}");
@@ -577,37 +602,85 @@ internal static class Program
         var (sumRise, sumSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 6, 21));
         Assert(sumRise >= new TimeSpan(4, 44, 0) && sumRise <= new TimeSpan(4, 58, 0), $"Summer sunrise expected ~04:50, got {sumRise}");
         Assert(sumSet >= new TimeSpan(18, 55, 0) && sumSet <= new TimeSpan(19, 8, 0), $"Summer sunset expected ~19:01, got {sumSet}");
+        Assert(!SolarTimeCalculator.IsNightTime(new DateTime(2026, 6, 21, 18, 30, 0)), "Summer 18:30 is before 19:01 sunset -> must stay Day/Light");
 
         var (autRise, autSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 9, 23));
         Assert(autRise >= new TimeSpan(5, 38, 0) && autRise <= new TimeSpan(5, 52, 0), $"Autumn sunrise expected ~05:44, got {autRise}");
         Assert(autSet >= new TimeSpan(17, 46, 0) && autSet <= new TimeSpan(18, 0, 0), $"Autumn sunset expected ~17:52, got {autSet}");
 
-        // 2. Verify all 365 days of 2026 produce strictly ordered 5 nodes while preserving custom brightness/kelvin
+        // 2. Verify all 365 days of 2026 produce strictly ordered 4 stages while preserving custom brightness/kelvin
         var customValues = AppSettings.CreateAdaptiveSchedule(50);
         for (int day = 0; day < 365; day++)
         {
             var d = new DateTime(2026, 1, 1).AddDays(day);
             var seasonal = SolarTimeCalculator.ApplySeasonalSolarTimes(customValues, d);
-            Assert(seasonal.Count == 5, $"Day {d:yyyy-MM-dd} expected 5 nodes");
-            for (int i = 0; i < 4; i++)
+            Assert(seasonal.Count == 4, $"Day {d:yyyy-MM-dd} expected 4 stages");
+            for (int i = 0; i < 3; i++)
             {
                 Assert(seasonal[i].TotalMinutes < seasonal[i + 1].TotalMinutes,
-                    $"Day {d:yyyy-MM-dd} node {i} ({seasonal[i].TimeLabel}) must precede node {i + 1} ({seasonal[i + 1].TimeLabel})");
+                    $"Day {d:yyyy-MM-dd} stage {i} ({seasonal[i].TimeLabel}) must precede stage {i + 1} ({seasonal[i + 1].TimeLabel})");
             }
-            Assert(seasonal[0].Brightness == 50 && seasonal[4].Kelvin == 4800,
+            Assert(seasonal[0].Brightness == 50 && seasonal[3].Kelvin == 4800,
                 $"Day {d:yyyy-MM-dd} must preserve user Brightness/Kelvin values");
             Assert(SolarTimeCalculator.MatchesSeasonalTimes(seasonal, d),
                 $"Day {d:yyyy-MM-dd} must round-trip MatchesSeasonalTimes");
         }
 
-        // 3. Verify DisplayScheduleCalculator adapts dynamically at 17:30 between Winter vs Summer
+        // 3. Verify continuous evening curve shifts dynamically at 17:30 between Winter (sunset 17:00) vs Summer (sunset 19:00)
         var settings = new AppSettings { AutoSeasonalSolarEnabled = true };
         var winter1730 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 17, 30, 0), settings);
         var summer1730 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 6, 21, 17, 30, 0), settings);
-        Assert(winter1730.Kelvin < 6100 && winter1730.SegmentLabel == "自动 · 傍晚",
-            $"Winter 17:30 should already be warming dusk (<6100K, 自动 · 傍晚), got {winter1730.Kelvin}K / {winter1730.SegmentLabel}");
+        Assert(winter1730.Kelvin < 5800 && winter1730.SegmentLabel == "自动 · 傍晚",
+            $"Winter 17:30 (past 17:00 sunset) expected <5800K / 自动 · 傍晚, got {winter1730.Kelvin}K / {winter1730.SegmentLabel}");
         Assert(summer1730.Kelvin == 6500 && summer1730.SegmentLabel == "自动 · 白天",
-            $"Summer 17:30 should remain daytime neutral (6500K, 自动 · 白天), got {summer1730.Kelvin}K / {summer1730.SegmentLabel}");
+            $"Summer 17:30 (before 18:00 pre-sunset ramp) must remain 6500K / 自动 · 白天, got {summer1730.Kelvin}K / {summer1730.SegmentLabel}");
+    }
+
+    private static void Test_VideoWatching_BriefSilenceAfterLongWatch_DoesNotInstantReset()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 26, 16, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, AutoIdleResetSeconds = 120 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int autoRests = 0;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.AutoRestCompleted) autoRests++; };
+
+        // Watch a video in ego for 10 minutes (600s) without touching mouse or keyboard
+        for (int i = 1; i <= 600; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, IsAudioPlaying: true, false, false, ActivityCategory.BrowserAndDocs, ForegroundProcessName: "ego"));
+        }
+        Assert(autoRests == 0 && engine.CurrentStatus.WorkSeconds == 600,
+            $"Expected 600s active watching, got work={engine.CurrentStatus.WorkSeconds}, autoRests={autoRests}");
+
+        // Episode transitions / 30s silent pause while IdleSeconds is already 601..630 (>= 120s!):
+        // MUST NOT trigger instant reset!
+        for (int i = 601; i <= 630; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, IsAudioPlaying: false, false, false, ActivityCategory.BrowserAndDocs, ForegroundProcessName: "ego"));
+        }
+        Assert(autoRests == 0 && engine.CurrentStatus.State == EyeCareState.Working,
+            $"30s silence after 10-min video must NOT instant-reset (autoRests={autoRests}, state={engine.CurrentStatus.State})");
+
+        // Next episode starts playing -> resets away grace cleanly
+        for (int i = 631; i <= 660; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, IsAudioPlaying: true, false, false, ActivityCategory.BrowserAndDocs, ForegroundProcessName: "ego"));
+        }
+        Assert(autoRests == 0 && engine.CurrentStatus.WorkSeconds == 660,
+            $"Expected resumed watching work=660, got {engine.CurrentStatus.WorkSeconds}");
+
+        // Now video truly stops and user walks away for full 120s -> triggers AutoRestCompleted at exact 120s post-stop
+        for (int i = 661; i <= 780; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, IsAudioPlaying: false, false, false, ActivityCategory.BrowserAndDocs, ForegroundProcessName: "ego"));
+        }
+        Assert(autoRests == 1 && engine.CurrentStatus.State == EyeCareState.PossibleRest,
+            $"Expected AutoRestCompleted after full 120s post-video silence (autoRests={autoRests}, state={engine.CurrentStatus.State})");
     }
 
     private sealed class FakeClock : IClock

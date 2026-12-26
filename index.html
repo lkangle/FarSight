@@ -937,7 +937,7 @@
   .curve-svg-wrap svg { width: 100%; height: 210px; display: block; }
   .scrubber-row { display: flex; align-items: center; gap: 16px; }
   .scrubber-label { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
-  .curve-nodes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
+  .curve-nodes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
   .node-pill {
     padding: 10px 12px; border-radius: 14px;
     background: var(--glass-soft); border: 1px solid var(--btn-border);
@@ -1409,7 +1409,7 @@
                 <div class="app-card-head" style="margin-bottom:6px;">
                   <div>
                     <span class="app-card-title">24 小时护眼曲线</span>
-                    <span class="app-card-sub" id="appCurveSeasonSub" style="margin-left:6px;">· 上海四季自适应</span>
+                    <span class="app-card-sub" id="appCurveSeasonSub" style="margin-left:6px;">· 四季自适应</span>
                   </div>
                   <div class="ov-legend" style="font-size:11px;color:var(--text-secondary);">
                     <span><i style="background:var(--accent);"></i>亮度 (%)</span>
@@ -1511,7 +1511,7 @@
                   <div class="setting-row" style="padding:8px 0;">
                     <div>
                       <div class="st-t">外观主题</div>
-                      <div class="st-s">按昼夜自动切换或固定主题</div>
+                      <div class="st-s">随日出日落自动切换（深色系统优先）</div>
                     </div>
                     <div class="setting-right">
                       <div class="seg-pill" id="tab2ThemeSeg">
@@ -1602,7 +1602,7 @@
         <div class="curve-top">
           <div>
             <div style="font-size:15px;font-weight:600;">拖动时间轴 · 实时预览任意时刻亮度与 Win11 夜间强度</div>
-            <div id="curveSeasonDesc" style="font-size:12px;color:var(--text-muted);margin-top:3px;">内置离线上海四季天文算法（31.23°N, 121.47°E），全年 365 天随真实日出日落自动偏移，白天保持 6500K 原色</div>
+            <div id="curveSeasonDesc" style="font-size:12px;color:var(--text-muted);margin-top:3px;">内置离线四季天文算法，全年 365 天随真实日出日落自动偏移，白天保持 6500K 原色</div>
           </div>
           <div class="curve-readout">
             <div class="readout-pill"><span class="k">时刻</span><span class="v" id="cTime">21:00</span></div>
@@ -1645,11 +1645,10 @@
         </div>
 
         <div class="curve-nodes" id="curveNodePills">
-          <div class="node-pill" data-idx="0" data-min="470"><div class="n-stage">晨间唤醒</div><div class="n-time">07:50</div><div class="n-meta">68% · 6500K</div></div>
-          <div class="node-pill" data-idx="1" data-min="990"><div class="n-stage">日落前</div><div class="n-time">16:30</div><div class="n-meta">65% · 6500K</div></div>
-          <div class="node-pill" data-idx="2" data-min="1065"><div class="n-stage">傍晚日落</div><div class="n-time">17:45</div><div class="n-meta">58% · 5800K</div></div>
-          <div class="node-pill active" data-idx="3" data-min="1260"><div class="n-stage">夜间护眼</div><div class="n-time">21:00</div><div class="n-meta">52% · 5300K</div></div>
-          <div class="node-pill" data-idx="4" data-min="1380"><div class="n-stage">深夜稳态</div><div class="n-time">23:00</div><div class="n-meta">45% · 4800K</div></div>
+          <div class="node-pill" data-idx="0" data-min="410"><div class="n-stage">日出</div><div class="n-time">06:50</div><div class="n-meta">68% · 6500K</div></div>
+          <div class="node-pill" data-idx="1" data-min="1020"><div class="n-stage">日落</div><div class="n-time">17:00</div><div class="n-meta">58% · 5800K</div></div>
+          <div class="node-pill active" data-idx="2" data-min="1260"><div class="n-stage">夜间</div><div class="n-time">21:00</div><div class="n-meta">52% · 5300K</div></div>
+          <div class="node-pill" data-idx="3" data-min="1380"><div class="n-stage">深夜</div><div class="n-time">23:00</div><div class="n-meta">45% · 4800K</div></div>
         </div>
       </div>
     </section>
@@ -1751,7 +1750,7 @@
             <div class="perf-grid" style="margin-top:0;grid-template-columns:repeat(3,1fr);">
               <div class="perf-tile"><div class="p-num">0.78 MB</div><div class="p-lbl">单文件可执行体积</div></div>
               <div class="perf-tile"><div class="p-num">2 ms</div><div class="p-lbl">预热后托盘瞬开</div></div>
-              <div class="perf-tile"><div class="p-num">16 / 16</div><div class="p-lbl">核心自动化单元测试</div></div>
+              <div class="perf-tile"><div class="p-num">17 / 17</div><div class="p-lbl">核心自动化单元测试</div></div>
             </div>
           </div>
         </div>
@@ -1889,9 +1888,9 @@
     },
     {
       title: '亮度与色温',
-      sub: '上海四季日落自适应曲线、DDC/CI 硬件背光与 Win11 原生夜间模式',
+      sub: '四季日落自适应曲线、DDC/CI 硬件背光与 Win11 原生夜间模式',
       points: [
-        { t: '离线上海四季天文自适应', d: '内置 NOAA 太阳算法（31.23°N, 121.47°E），全年 365 天随真实日落自动调整变暖时刻，白天保持 6500K 原色。' },
+        { t: '离线四季天文自适应', d: '内置离线 NOAA 太阳算法，零联网零定位，全年 365 天随真实日落自动调整变暖时刻，白天保持 6500K 原色。' },
         { t: '托盘滑块实时拖动调光', d: 'DDC/CI 80ms 后台最新值合并 + Win11 原生 45ms PREVIEWING 预览，拖动即变、绝不卡 UI 与鼠标。' },
         { t: '首次启动不刺眼', d: '新设备首启自动向下锚定当前显示器物理亮度，保留已有夜间模式，绝不突兀调亮屏幕。' }
       ]
@@ -2054,55 +2053,75 @@
     const sunset = Math.round(Math.max(0, Math.min(1439, solarNoon + 4 * haDeg)));
     const r5 = m => Math.round(m / 5) * 5;
     const fmt = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    const n0 = r5(Math.max(420, Math.min(495, sunrise + 60)));
-    const n1 = r5(Math.max(n0 + 180, Math.min(1140, sunset - 30)));
-    const n2 = r5(Math.max(n1 + 60, Math.min(1215, sunset + 45)));
-    const n3 = r5(Math.max(1260, n2 + 45));
-    const n4 = r5(Math.min(1435, Math.max(1380, n3 + 60)));
+    const n0 = r5(Math.max(270, Math.min(480, sunrise)));
+    const n1 = r5(Math.max(n0 + 240, Math.min(1170, sunset)));
+    const n2 = r5(Math.max(1260, n1 + 60));
+    const n3 = r5(Math.min(1435, Math.max(1380, n2 + 60)));
     return {
       sunsetStr: fmt(sunset),
       nodes: [
-        { stage: '晨间唤醒', time: fmt(n0), min: n0, b: 68, k: 6500, feel: '标准白光' },
-        { stage: '日落前',   time: fmt(n1), min: n1, b: 65, k: 6500, feel: '清透原色' },
-        { stage: '傍晚日落', time: fmt(n2), min: n2, b: 58, k: 5800, feel: '轻柔暖光' },
-        { stage: '夜间护眼', time: fmt(n3), min: n3, b: 52, k: 5300, feel: '柔和护眼' },
-        { stage: '深夜稳态', time: fmt(n4), min: n4, b: 45, k: 4800, feel: '深夜暖黄' }
+        { stage: '日出', time: fmt(n0), min: n0, b: 68, k: 6500, feel: '标准白光' },
+        { stage: '日落', time: fmt(n1), min: n1, b: 58, k: 5800, feel: '轻柔暖光' },
+        { stage: '夜间', time: fmt(n2), min: n2, b: 52, k: 5300, feel: '柔和护眼' },
+        { stage: '深夜', time: fmt(n3), min: n3, b: 45, k: 4800, feel: '深夜暖黄' }
       ]
     };
   }
   const TODAY_SHANGHAI = computeShanghaiSolar(new Date());
   const DEFAULT_APP_NODES = TODAY_SHANGHAI.nodes;
   const appCurveSeasonSub = document.getElementById('appCurveSeasonSub');
-  if (appCurveSeasonSub) appCurveSeasonSub.textContent = `· 上海四季自适应 · 今日日落 ${TODAY_SHANGHAI.sunsetStr}`;
+  if (appCurveSeasonSub) appCurveSeasonSub.textContent = `· 四季自适应 · 今日日落 ${TODAY_SHANGHAI.sunsetStr}`;
   const curveSeasonDesc = document.getElementById('curveSeasonDesc');
-  if (curveSeasonDesc) curveSeasonDesc.textContent = `内置离线上海四季天文算法（31.23°N, 121.47°E）· 今日日落 ${TODAY_SHANGHAI.sunsetStr}，全年 365 天随真实季节自动偏移`;
+  if (curveSeasonDesc) curveSeasonDesc.textContent = `内置离线四季天文算法 · 今日日落 ${TODAY_SHANGHAI.sunsetStr} · 全程无阶梯连续平滑样条`;
   let appNodes = DEFAULT_APP_NODES.map(x => ({ ...x }));
   const appSchedTable = document.getElementById('appSchedTable');
   const sbMonitorText = document.getElementById('sbMonitorText');
 
-  function evalNodes(nodes, minute) {
-    const first = nodes[0], last = nodes[nodes.length - 1];
-    if (minute < first.min) {
-      const ws = first.min - 60;
-      if (minute <= ws) return { b: last.b, k: last.k };
-      const t = (minute - ws) / 60;
-      return { b: Math.round(last.b + (first.b - last.b) * t), k: Math.round(last.k + (first.k - last.k) * t) };
+  function evalPchip(xs, ys, t) {
+    const n = xs.length;
+    if (t <= xs[0]) return ys[0];
+    if (t >= xs[n - 1]) return ys[n - 1];
+    const h = [], d = [];
+    for (let i = 0; i < n - 1; i++) {
+      h[i] = Math.max(1e-6, xs[i + 1] - xs[i]);
+      d[i] = (ys[i + 1] - ys[i]) / h[i];
     }
-    if (minute >= last.min) return { b: last.b, k: last.k };
-    for (let i = 0; i < nodes.length - 1; i++) {
-      const a = nodes[i], c = nodes[i + 1];
-      if (minute >= a.min && minute <= c.min) {
-        const t = (minute - a.min) / (c.min - a.min);
-        return { b: Math.round(a.b + (c.b - a.b) * t), k: Math.round(a.k + (c.k - a.k) * t) };
+    const m = new Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] > 0) {
+        const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1];
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
       }
     }
-    return { b: last.b, k: last.k };
+    let k = 0;
+    for (let i = 0; i < n - 1; i++) { if (t >= xs[i] && t <= xs[i + 1]) { k = i; break; } }
+    const hk = h[k], u = (t - xs[k]) / hk, u2 = u * u, u3 = u2 * u;
+    return (2*u3 - 3*u2 + 1)*ys[k] + (u3 - 2*u2 + u)*hk*m[k] + (-2*u3 + 3*u2)*ys[k + 1] + (u3 - u2)*hk*m[k + 1];
+  }
+
+  function evalNodes(nodes, minute) {
+    const n = nodes.length;
+    const day = nodes[0], last = nodes[n - 1];
+    const sunriseStart = day.min, sunsetTime = nodes[1].min;
+    const daySpan = Math.max(2, sunsetTime - sunriseStart);
+    const ramp = Math.min(60, daySpan * 0.35);
+    const sunriseEnd = sunriseStart + ramp;
+    const dayPlateauEnd = Math.max(sunriseEnd, sunsetTime - ramp);
+    if (minute <= sunriseStart || minute >= last.min) return { b: last.b, k: last.k };
+    if (minute < sunriseEnd) {
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * ((minute - sunriseStart) / Math.max(1, sunriseEnd - sunriseStart)));
+      return { b: last.b + (day.b - last.b) * s, k: last.k + (day.k - last.k) * s };
+    }
+    if (minute <= dayPlateauEnd) return { b: day.b, k: day.k };
+    const xs = [dayPlateauEnd], bs = [day.b], ks = [day.k];
+    for (let i = 1; i < n; i++) { xs.push(Math.max(xs[i - 1] + 1, nodes[i].min)); bs.push(nodes[i].b); ks.push(nodes[i].k); }
+    return { b: evalPchip(xs, bs, minute), k: evalPchip(xs, ks, minute) };
   }
 
   function redrawAppMiniCurve() {
     let bPts = [], wPts = [];
-    for (let m = 0; m <= 1440; m += 20) {
-      const { b, k } = evalNodes(appNodes, m);
+    for (let m = 0; m <= 1440; m += 5) {
+      const { b, k } = evalNodes(appNodes, m === 1440 ? 1439.9 : m);
       const x = 16 + (m / 1440) * 668;
       const yb = 90 - (b / 100) * 76;
       const yk = 90 - ((k - 3200) / 3300) * 76;
@@ -2111,7 +2130,7 @@
     }
     document.getElementById('appBrightLine').setAttribute('d', 'M ' + bPts.join(' L '));
     document.getElementById('appWarmLine').setAttribute('d', 'M ' + wPts.join(' L '));
-    const nightNode = appNodes[4];
+    const nightNode = appNodes[appNodes.length - 1];
     const str = Math.max(0, Math.min(100, Math.round(((6500 - nightNode.k) / 5300) * 100)));
     sbMonitorText.textContent = `${nightNode.b}% · 夜间强度 ${str}%`;
     const kpi4 = document.getElementById('ovKpiVal4');
@@ -2383,8 +2402,8 @@
   const mapYK = k => 174 - ((k - 3200) / 3300) * 150;
   (function renderCurveSvg() {
     let bPts = [], wPts = [];
-    for (let m = 0; m <= 1440; m += 15) {
-      const { b, k } = evalNodes(schedule, m);
+    for (let m = 0; m <= 1440; m += 5) {
+      const { b, k } = evalNodes(schedule, m === 1440 ? 1439.9 : m);
       bPts.push(`${mapX(m).toFixed(1)},${mapYB(b).toFixed(1)}`);
       wPts.push(`${mapX(m).toFixed(1)},${mapYK(k).toFixed(1)}`);
     }
@@ -2399,7 +2418,8 @@
   const scrubLine = document.getElementById('scrubLine'), scrubDotWarm = document.getElementById('scrubDotWarm'), scrubDotBright = document.getElementById('scrubDotBright');
   const nodePills = document.querySelectorAll('.node-pill');
   function updateScrubber(min) {
-    const { b, k } = evalNodes(schedule, min);
+    const raw = evalNodes(schedule, min);
+    const b = Math.round(raw.b), k = Math.round(raw.k);
     const strength = Math.max(0, Math.min(100, Math.round(((6500 - k) / 5300) * 100)));
     cTime.textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
     cBright.textContent = `${b}%`;

@@ -240,8 +240,8 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
                     }
                 }
 
-                // Bridge short dialogue pauses (<=15s) while video session remains Active (state == 1)
-                if (sawActiveMatchingSession && (nowUtc - _lastVisualAudioDetectedUtc).TotalSeconds <= 15.0)
+                // Bridge short dialogue pauses (<=20s) while video session remains Active (state == 1)
+                if (sawActiveMatchingSession && (nowUtc - _lastVisualAudioDetectedUtc).TotalSeconds <= 20.0)
                 {
                     return true;
                 }
@@ -260,7 +260,7 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
                         _lastVisualAudioDetectedUtc = nowUtc;
                         return true;
                     }
-                    if (result == AudioMatchResult.ActiveSilent && (nowUtc - _lastVisualAudioDetectedUtc).TotalSeconds <= 15.0)
+                    if (result == AudioMatchResult.ActiveSilent && (nowUtc - _lastVisualAudioDetectedUtc).TotalSeconds <= 20.0)
                     {
                         return true;
                     }
@@ -322,7 +322,7 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
                     bool hasPeak = true;
                     if (ctrl is Win32Native.IAudioMeterInformation meter)
                     {
-                        if (meter.GetPeakValue(out float peak) == 0 && peak <= 0.0002f)
+                        if (meter.GetPeakValue(out float peak) == 0 && peak <= 0.00005f)
                         {
                             hasPeak = false;
                         }
@@ -347,6 +347,76 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
             if (sessionEnum != null) Marshal.FinalReleaseComObject(sessionEnum);
             if (managerObj != null) Marshal.FinalReleaseComObject(managerObj);
         }
+    }
+
+    /// <summary>
+    /// Diagnostic helper enumerating non-system Core Audio sessions across active render endpoints
+    /// to verify PreserveSig COM interop and per-process matching during --diag-dir runs.
+    /// </summary>
+    public string DescribeAudioSessionsForDiag()
+    {
+        var entries = new List<string>();
+        Win32Native.IMMDeviceEnumerator? enumerator = null;
+        Win32Native.IMMDeviceCollection? collection = null;
+        try
+        {
+            enumerator = (Win32Native.IMMDeviceEnumerator)new Win32Native.MMDeviceEnumeratorComObject();
+            if (enumerator.EnumAudioEndpoints(0, 1, out collection) == 0 && collection != null &&
+                collection.GetCount(out uint devCount) == 0)
+            {
+                for (uint d = 0; d < devCount; d++)
+                {
+                    Win32Native.IMMDevice? dev = null;
+                    object? mgrObj = null;
+                    Win32Native.IAudioSessionEnumerator? sEnum = null;
+                    try
+                    {
+                        if (collection.Item(d, out dev) != 0 || dev == null) continue;
+                        Guid iidMgr = typeof(Win32Native.IAudioSessionManager2).GUID;
+                        if (dev.Activate(ref iidMgr, 23, IntPtr.Zero, out mgrObj) != 0 || mgrObj is not Win32Native.IAudioSessionManager2 mgr) continue;
+                        if (mgr.GetSessionEnumerator(out sEnum) != 0 || sEnum == null) continue;
+                        if (sEnum.GetCount(out int cnt) != 0) continue;
+                        for (int i = 0; i < cnt; i++)
+                        {
+                            Win32Native.IAudioSessionControl2? ctrl = null;
+                            try
+                            {
+                                if (sEnum.GetSession(i, out ctrl) != 0 || ctrl == null) continue;
+                                int isSys = ctrl.IsSystemSoundsSession();
+                                if (isSys == 0) continue;
+                                ctrl.GetState(out int st);
+                                ctrl.GetProcessId(out uint pid);
+                                string proc = QueryProcessNameByPid(pid, _pathBuffer) ?? "?";
+                                float peak = -1f;
+                                if (ctrl is Win32Native.IAudioMeterInformation meter) meter.GetPeakValue(out peak);
+                                entries.Add($"{proc}(pid={pid},st={st},sys={isSys},pk={peak:0.0000})");
+                            }
+                            finally
+                            {
+                                if (ctrl != null) Marshal.FinalReleaseComObject(ctrl);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        if (sEnum != null) Marshal.FinalReleaseComObject(sEnum);
+                        if (mgrObj != null) Marshal.FinalReleaseComObject(mgrObj);
+                        if (dev != null) Marshal.FinalReleaseComObject(dev);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            return $"ERR:{ex.Message}";
+        }
+        finally
+        {
+            if (collection != null) Marshal.FinalReleaseComObject(collection);
+            if (enumerator != null) Marshal.FinalReleaseComObject(enumerator);
+        }
+
+        return entries.Count == 0 ? "none" : string.Join(", ", entries);
     }
 
     public static bool ShouldTreatAudioSessionAsWatching(

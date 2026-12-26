@@ -16,7 +16,7 @@ namespace FarSight.App.Views;
 
 public partial class DashboardWindow : Window
 {
-    private static readonly string[] StageNames = { "晨间唤醒", "日落前", "傍晚日落", "夜间护眼", "深夜稳态" };
+    private static readonly string[] StageNames = { "日出", "日落", "夜间", "深夜" };
     private static readonly Dictionary<string, string> KnownAppAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["wemeetapp"] = "腾讯会议",
@@ -772,7 +772,7 @@ public partial class DashboardWindow : Window
         for (int i = 0; i < ordered.Count; i++)
         {
             var pt = ordered[i];
-            var grid = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            var grid = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(114) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(138) });
@@ -1034,43 +1034,83 @@ public partial class DashboardWindow : Window
             var (_, todaySunset) = SolarTimeCalculator.ComputeShanghaiSolarTimes(DateTime.Today);
             bool matchesSeasonal = SolarTimeCalculator.MatchesSeasonalTimes(previewSettings.DisplaySchedule, DateTime.Today);
             CurveSeasonSubText.Text = matchesSeasonal
-                ? $"· 上海四季自适应 · 今日日落 {todaySunset:hh\\:mm}"
+                ? $"· 四季自适应 · 今日日落 {todaySunset:hh\\:mm}"
                 : $"· 自定义时刻 · 今日日落 {todaySunset:hh\\:mm}";
         }
 
+        var ordered = previewSettings.DisplaySchedule.OrderBy(p => p.TotalMinutes).ToList();
         var brightPts = new PointCollection();
         var kelvinPts = new PointCollection();
-        var baseDate = DateTime.Today;
+        var brightAreaPts = new PointCollection();
+        var kelvinAreaPts = new PointCollection();
+        double baseY = padT + plotH;
 
-        for (int m = 0; m <= 1440; m += 15)
+        brightAreaPts.Add(new Point(padL, baseY));
+        kelvinAreaPts.Add(new Point(padL, baseY));
+
+        // High-density 4-minute cosine S-curve sampling -> silk-smooth curves with zero angular kinks or rounding steps
+        for (int m = 0; m <= 1440; m += 4)
         {
-            var sampleTime = m == 1440 ? baseDate.AddMinutes(1439) : baseDate.AddMinutes(m);
-            var target = DisplayScheduleCalculator.ComputeTarget(sampleTime, previewSettings);
+            double sampleMin = m == 1440 ? 1439.99 : m;
+            var (bVal, kVal) = DisplayScheduleCalculator.SampleSmoothCurve(sampleMin, ordered);
             double x = padL + plotW * (m / 1440.0);
-            double yB = padT + plotH * (1.0 - target.Brightness / 100.0);
-            double yK = padT + plotH * (1.0 - (target.Kelvin - 2700.0) / (6500.0 - 2700.0));
-            brightPts.Add(new Point(x, yB));
-            kelvinPts.Add(new Point(x, yK));
+            double yB = padT + plotH * (1.0 - bVal / 100.0);
+            double yK = padT + plotH * (1.0 - (kVal - 2700.0) / (6500.0 - 2700.0));
+            var pb = new Point(x, yB);
+            var pk = new Point(x, yK);
+            brightPts.Add(pb);
+            kelvinPts.Add(pk);
+            brightAreaPts.Add(pb);
+            kelvinAreaPts.Add(pk);
         }
+
+        brightAreaPts.Add(new Point(padL + plotW, baseY));
+        kelvinAreaPts.Add(new Point(padL + plotW, baseY));
+
+        var accentBrush = ThemeManager.GetBrush("AccentBrush");
+        var warmBrush = ThemeManager.GetBrush("WarmAccentBrush");
+        Color accentColor = accentBrush is SolidColorBrush ab ? ab.Color : Color.FromRgb(255, 123, 84);
+        Color warmColor = warmBrush is SolidColorBrush wb ? wb.Color : Color.FromRgb(255, 178, 77);
+
+        var warmAreaFill = new LinearGradientBrush(
+            Color.FromArgb(ThemeManager.IsCurrentlyDark ? (byte)42 : (byte)34, warmColor.R, warmColor.G, warmColor.B),
+            Color.FromArgb(0, warmColor.R, warmColor.G, warmColor.B),
+            90);
+        warmAreaFill.Freeze();
+
+        var brightAreaFill = new LinearGradientBrush(
+            Color.FromArgb(ThemeManager.IsCurrentlyDark ? (byte)52 : (byte)42, accentColor.R, accentColor.G, accentColor.B),
+            Color.FromArgb(0, accentColor.R, accentColor.G, accentColor.B),
+            90);
+        brightAreaFill.Freeze();
+
+        CurveCanvas.Children.Add(new Polygon { Points = kelvinAreaPts, Fill = warmAreaFill, StrokeThickness = 0 });
+        CurveCanvas.Children.Add(new Polygon { Points = brightAreaPts, Fill = brightAreaFill, StrokeThickness = 0 });
 
         CurveCanvas.Children.Add(new Polyline
         {
             Points = kelvinPts,
-            Stroke = ThemeManager.GetBrush("WarmAccentBrush"),
+            Stroke = warmBrush,
             StrokeThickness = 2.2,
-            Opacity = 0.88
+            Opacity = 0.9,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
         });
 
         CurveCanvas.Children.Add(new Polyline
         {
             Points = brightPts,
-            Stroke = ThemeManager.GetBrush("AccentBrush"),
-            StrokeThickness = 2.6
+            Stroke = accentBrush,
+            StrokeThickness = 2.6,
+            StrokeLineJoin = PenLineJoin.Round,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
         });
 
-        // Current time marker line
+        // Current time marker line + glowing indicator dots on both curves
         var now = DateTime.Now;
-        double nowMin = now.Hour * 60.0 + now.Minute;
+        double nowMin = now.Hour * 60.0 + now.Minute + now.Second / 60.0;
         double nowX = padL + plotW * (nowMin / 1440.0);
         CurveCanvas.Children.Add(new Line
         {
@@ -1081,18 +1121,31 @@ public partial class DashboardWindow : Window
             StrokeDashArray = new DoubleCollection { 3, 2 }
         });
 
-        var nowTarget = DisplayScheduleCalculator.ComputeTarget(now, previewSettings);
-        double nowYB = padT + plotH * (1.0 - nowTarget.Brightness / 100.0);
-        var dot = new Ellipse
+        var (nowB, nowK) = DisplayScheduleCalculator.SampleSmoothCurve(nowMin, ordered);
+        double nowYB = padT + plotH * (1.0 - nowB / 100.0);
+        double nowYK = padT + plotH * (1.0 - (nowK - 2700.0) / (6500.0 - 2700.0));
+
+        var dotK = new Ellipse
         {
-            Width = 8.5, Height = 8.5,
-            Fill = ThemeManager.GetBrush("AccentBrush"),
+            Width = 8.0, Height = 8.0,
+            Fill = warmBrush,
+            Stroke = ThemeManager.GetBrush("ToggleThumbBrush"),
+            StrokeThickness = 1.6
+        };
+        Canvas.SetLeft(dotK, nowX - 4);
+        Canvas.SetTop(dotK, nowYK - 4);
+        CurveCanvas.Children.Add(dotK);
+
+        var dotB = new Ellipse
+        {
+            Width = 9.0, Height = 9.0,
+            Fill = accentBrush,
             Stroke = ThemeManager.GetBrush("ToggleThumbBrush"),
             StrokeThickness = 1.8
         };
-        Canvas.SetLeft(dot, nowX - 4);
-        Canvas.SetTop(dot, nowYB - 4);
-        CurveCanvas.Children.Add(dot);
+        Canvas.SetLeft(dotB, nowX - 4.5);
+        Canvas.SetTop(dotB, nowYB - 4.5);
+        CurveCanvas.Children.Add(dotB);
     }
 
     private List<SchedulePoint> ParseScheduleInputs()
@@ -1630,7 +1683,7 @@ public partial class DashboardWindow : Window
         _coordinator.SaveSettings(s, applyDisplay: true);
         DisplaySaveFeedback.Foreground = ThemeManager.GetBrush("AccentBrush");
         DisplaySaveFeedback.Text = s.AutoSeasonalSolarEnabled
-            ? "✓ 护眼曲线已保存（上海四季自适应）"
+            ? "✓ 护眼曲线已保存（四季自适应）"
             : "✓ 自定义时刻护眼曲线已保存并生效";
         LoadSidebarMonitor();
         LoadStats();
@@ -1679,7 +1732,7 @@ public partial class DashboardWindow : Window
             AppSettings.CreateDefaultSchedule(), DateTime.Today));
         AutoScheduleCheck.IsChecked = true;
         DisplaySaveFeedback.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-        DisplaySaveFeedback.Text = "已恢复上海四季推荐曲线（点击保存生效）";
+        DisplaySaveFeedback.Text = "已恢复四季推荐曲线（点击保存生效）";
         RenderCurveCanvas();
     }
 

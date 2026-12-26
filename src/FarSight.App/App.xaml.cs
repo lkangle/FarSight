@@ -64,6 +64,7 @@ public partial class App : Application
         _coordinator = new AppCoordinator();
         ThemeManager.ApplyTheme(_coordinator.Settings.ThemeMode);
         _coordinator.ThemeModeChanged += mode => Dispatcher.BeginInvoke(() => ThemeManager.ApplyTheme(mode));
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
 
         // Lazy-create all WPF windows on demand so tray idle stays ultra-lightweight (~25-40MB)
         _coordinator.StatusUpdated += OnStatusUpdated;
@@ -95,6 +96,10 @@ public partial class App : Application
         });
         _coordinator.DisplayStateChanged += () => Dispatcher.BeginInvoke(() =>
         {
+            if (_coordinator != null && string.Equals(_coordinator.Settings.ThemeMode, "Auto", StringComparison.OrdinalIgnoreCase))
+            {
+                ThemeManager.ApplyTheme("Auto");
+            }
             if (_flyoutWindow != null && _flyoutWindow.IsVisible)
             {
                 _flyoutWindow.RefreshDisplayControls();
@@ -282,6 +287,7 @@ public partial class App : Application
             var snap = sensor.Capture();
             var runningApps = sensor.GetRunningDesktopProcesses();
             logLines.Add($"ActivitySensor: Idle={snap.IdleSeconds:0.2}s VisualAudio={snap.IsAudioPlaying} Fullscreen={snap.IsFullscreenApp} Category={snap.ForegroundCategory} RunningApps={runningApps.Count}");
+            logLines.Add($"AudioSessions(non-system): {sensor.DescribeAudioSessionsForDiag()}");
 
             // Render actual WPF windows cleanly in BOTH Warm Day and Warm Night modes for visual verification
             using var coordinator = new AppCoordinator(
@@ -413,8 +419,23 @@ public partial class App : Application
         Shutdown();
     }
 
+    private void OnSystemUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category == Microsoft.Win32.UserPreferenceCategory.General && _coordinator != null)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_coordinator != null && string.Equals(_coordinator.Settings.ThemeMode, "Auto", StringComparison.OrdinalIgnoreCase))
+                {
+                    ThemeManager.ApplyTheme("Auto");
+                }
+            });
+        }
+    }
+
     private void SafeCleanup()
     {
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
         try
         {
             if (_trayIcon != null)

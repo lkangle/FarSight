@@ -27,6 +27,7 @@ public sealed class EyeCareEngine
     private bool _restCompletedDuringCurrentIdle;
     private bool _dndLoggedForCurrentCycle;
     private string? _lastDndReason;
+    private double _idleOffsetSeconds;
 
     public EyeCareEngine(AppSettings settings, IClock clock, IPresenceSensor? presenceSensor = null)
     {
@@ -86,6 +87,7 @@ public sealed class EyeCareEngine
         // 3. Session locked (Win+L / screen off) -> guaranteed micro-break rest (does NOT auto-reset hourly long break)
         if (snapshot.IsSessionLocked)
         {
+            _idleOffsetSeconds = 0;
             if (_state == EyeCareState.Reminding)
             {
                 ReminderDismissed?.Invoke();
@@ -115,8 +117,20 @@ public sealed class EyeCareEngine
         bool sensorConfirmsLookingAtScreen = presence.State == PresenceState.Present;
 
         // 5. Determine whether the user has genuinely walked away (NO noisy 5s mid-pause while reading code/docs!)
+        // When passiveWatching (video audio / fullscreen / meeting) is active, anchor _idleOffsetSeconds to
+        // snapshot.IdleSeconds so that if a video pauses or switches episodes after 15 min without mouse input,
+        // the full AutoIdleResetSeconds (120s) grace period still counts from when playback stopped—not 1s!
         bool passiveWatching = snapshot.IsAudioPlaying || snapshot.IsFullscreenApp || snapshot.IsMeetingActive;
-        bool reachedIdleReset = snapshot.IdleSeconds >= idleResetTarget && !passiveWatching && !sensorConfirmsLookingAtScreen;
+        if (snapshot.IdleSeconds < _idleOffsetSeconds)
+        {
+            _idleOffsetSeconds = 0;
+        }
+        if (passiveWatching || sensorConfirmsLookingAtScreen)
+        {
+            _idleOffsetSeconds = snapshot.IdleSeconds;
+        }
+        double effectiveIdleSeconds = Math.Max(0.0, snapshot.IdleSeconds - _idleOffsetSeconds);
+        bool reachedIdleReset = effectiveIdleSeconds >= idleResetTarget && !passiveWatching && !sensorConfirmsLookingAtScreen;
 
         if (sensorConfirmsAway)
         {
