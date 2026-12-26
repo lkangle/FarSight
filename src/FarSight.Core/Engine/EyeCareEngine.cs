@@ -1,0 +1,494 @@
+using FarSight.Core.Abstractions;
+using FarSight.Core.Models;
+
+namespace FarSight.Core.Engine;
+
+/// <summary>
+/// Smart 20-20-20 eye-care state machine designed for programmers.
+/// Completely decoupled from UI/Win32 so it can be unit-tested deterministically.
+/// </summary>
+public sealed class EyeCareEngine
+{
+    private readonly IClock _clock;
+    private readonly IPresenceSensor _presenceSensor;
+    private AppSettings _settings;
+
+    private EyeCareState _state = EyeCareState.Working;
+    private int _workSeconds;
+    private int _longBreakWorkSeconds;
+    private bool _isCurrentCycleLongBreak;
+    private int _naturalAwayTotalSeconds;
+    private int _continuousStreakSeconds;
+    private DateTime? _streakStartTime;
+    private int _restElapsedSeconds;
+    private int _breakRemainingSeconds;
+    private int _snoozeRemainingSeconds;
+    private int _smartDelaySeconds;
+    private bool _restCompletedDuringCurrentIdle;
+    private bool _dndLoggedForCurrentCycle;
+    private string? _lastDndReason;
+
+    public EyeCareEngine(AppSettings settings, IClock clock, IPresenceSensor? presenceSensor = null)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _presenceSensor = presenceSensor ?? new NullPresenceSensor();
+    }
+
+    public event Action<EngineStatus>? StatusChanged;
+    public event Action<UsageEvent>? EventRecorded;
+    public event Action? ReminderTriggered;
+    public event Action? ReminderDismissed;
+    public event Action? BreakStarted;
+    public event Action<bool>? BreakEnded;
+    public event Action<int, DateTime, DateTime>? StreakCompleted;
+    public event Action<DateTime, ActivityCategory, string?>? ActiveSecondTicked;
+
+    public EngineStatus CurrentStatus => BuildStatus(_clock.Now);
+
+    public void UpdateSettings(AppSettings settings)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        EmitStatus(_clock.Now);
+    }
+
+    public void Tick(ActivitySnapshot snapshot)
+    {
+        var now = _clock.Now;
+        int workTarget = Math.Max(60, _settings.WorkIntervalMinutes * 60);
+        int breakTarget = Math.Max(5, _settings.BreakDurationSeconds);
+        int idleResetTarget = Math.Max(breakTarget, _settings.AutoIdleResetSeconds);
+        int longWorkTarget = Math.Max(workTarget, _settings.LongBreakIntervalMinutes * 60);
+        int longBreakTarget = Math.Max(60, _settings.LongBreakDurationMinutes * 60);
+
+        // 1. Manually paused: do nothing except keep status fresh
+        if (_state == EyeCareState.ManuallyPaused)
+        {
+            EmitStatus(now);
+            return;
+        }
+
+        // 2. Active guided break countdown
+        if (_state == EyeCareState.OnBreak)
+        {
+            _breakRemainingSeconds--;
+            if (_breakRemainingSeconds <= 0)
+            {
+                CompleteGuidedBreak(now);
+            }
+            EmitStatus(now);
+            return;
+        }
+
+        // 3. Session locked (Win+L / screen off) -> always guaranteed genuine rest
+        if (snapshot.IsSessionLocked)
+        {
+            if (_state == EyeCareState.Reminding)
+            {
+                ReminderDismissed?.Invoke();
+            }
+
+            _naturalAwayTotalSeconds++;
+            if (_naturalAwayTotalSeconds >= longBreakTarget && _longBreakWorkSeconds > 0)
+            {
+                _longBreakWorkSeconds = 0;
+                _isCurrentCycleLongBreak = false;
+            }
+
+            if (!_restCompletedDuringCurrentIdle)
+            {
+                _state = EyeCareState.PossibleRest;
+                _restElapsedSeconds++;
+                if (_restElapsedSeconds >= breakTarget)
+                {
+                    CompleteNaturalRest(now, UsageEventType.LockRestCompleted, "锁屏自动休息");
+                }
+            }
+            EmitStatus(now);
+            return;
+        }
+
+        // 4. Optional presence sensor override (future camera hook)
+        PresenceReading presence = _presenceSensor.IsEnabled
+            ? _presenceSensor.ReadPresence()
+            : new PresenceReading(PresenceState.Unknown, null, null);
+
+        bool sensorConfirmsAway = presence.State is PresenceState.Away or PresenceState.LookingAway;
+        bool sensorConfirmsLookingAtScreen = presence.State == PresenceState.Present;
+
+        // 5. Determine whether the user is genuinely resting vs actively staring at the screen
+        bool passiveWatching = snapshot.IsAudioPlaying || snapshot.IsFullscreenApp || snapshot.IsMeetingActive;
+        bool isIdleEnough = snapshot.IdleSeconds >= 5.0;
+
+        bool canCountAsRest = sensorConfirmsAway ||
+                              (isIdleEnough && !passiveWatching && !sensorConfirmsLookingAtScreen);
+
+        if (canCountAsRest)
+        {
+            _naturalAwayTotalSeconds++;
+            if (_naturalAwayTotalSeconds >= longBreakTarget && _longBreakWorkSeconds > 0)
+            {
+                _longBreakWorkSeconds = 0;
+                _isCurrentCycleLongBreak = false;
+            }
+
+            if (!_restCompletedDuringCurrentIdle)
+            {
+                if (_state == EyeCareState.Reminding)
+                {
+                    // Keep reminder up until auto-rest threshold completes, or dismiss once rest finishes
+                }
+                else if (_state != EyeCareState.Snoozed)
+                {
+                    _state = EyeCareState.PossibleRest;
+                }
+
+                _restElapsedSeconds++;
+                int neededRest = sensorConfirmsAway ? breakTarget : idleResetTarget;
+                if (_restElapsedSeconds >= neededRest)
+                {
+                    if (_state == EyeCareState.Reminding)
+                    {
+                        ReminderDismissed?.Invoke();
+                    }
+                    CompleteNaturalRest(
+                        now,
+                        UsageEventType.AutoRestCompleted,
+                        sensorConfirmsAway ? "离座/移开视线自动休息" : $"键鼠空闲 {neededRest}s 自动休息");
+                }
+            }
+            else
+            {
+                // Already rested during this idle span; wait quietly until user resumes activity
+                _state = EyeCareState.PossibleRest;
+            }
+
+            EmitStatus(now);
+            return;
+        }
+
+        // User is actively using or watching the screen
+        _restElapsedSeconds = 0;
+        _naturalAwayTotalSeconds = 0;
+        _restCompletedDuringCurrentIdle = false;
+
+        // Track active eye usage, continuous streak, and hourly long-break budget
+        if (_streakStartTime == null)
+        {
+            _streakStartTime = now;
+        }
+        _continuousStreakSeconds++;
+        if (_settings.EnableLongBreak)
+        {
+            _longBreakWorkSeconds = Math.Min(_longBreakWorkSeconds + 1, longWorkTarget);
+        }
+        ActiveSecondTicked?.Invoke(now, snapshot.ForegroundCategory, snapshot.ForegroundProcessName);
+
+        // 6. Meeting / Fullscreen Do-Not-Disturb
+        bool dndActive = _settings.EnableMeetingAndFullscreenDnd &&
+                         (snapshot.IsMeetingActive || snapshot.IsFullscreenApp);
+
+        if (dndActive)
+        {
+            _lastDndReason = snapshot.DndReason ?? (snapshot.IsMeetingActive ? "会议中" : "全屏模式");
+            if (_state == EyeCareState.Reminding)
+            {
+                ReminderDismissed?.Invoke();
+            }
+
+            _workSeconds = Math.Min(_workSeconds + 1, workTarget);
+            if (_workSeconds >= workTarget && !_dndLoggedForCurrentCycle)
+            {
+                _dndLoggedForCurrentCycle = true;
+                RecordEvent(UsageEventType.DndDeferred, workSec: _workSeconds, category: snapshot.ForegroundCategory, processName: snapshot.ForegroundProcessName, note: _lastDndReason);
+            }
+
+            _state = EyeCareState.DndPaused;
+            EmitStatus(now);
+            return;
+        }
+
+        _lastDndReason = null;
+
+        // 7. Snooze countdown
+        if (_state == EyeCareState.Snoozed)
+        {
+            _snoozeRemainingSeconds--;
+            if (_snoozeRemainingSeconds <= 0)
+            {
+                bool isLong = _isCurrentCycleLongBreak || (_settings.EnableLongBreak && _longBreakWorkSeconds >= longWorkTarget);
+                TriggerReminder(now, snapshot.ForegroundCategory, snapshot.ForegroundProcessName, isLong);
+            }
+            EmitStatus(now);
+            return;
+        }
+
+        // 8. Already reminding -> keep showing until user acts or rests
+        if (_state == EyeCareState.Reminding)
+        {
+            EmitStatus(now);
+            return;
+        }
+
+        // 9. Normal working progression
+        _state = EyeCareState.Working;
+        _workSeconds++;
+
+        bool longBreakDue = _settings.EnableLongBreak && _longBreakWorkSeconds >= longWorkTarget;
+        if (_workSeconds >= workTarget || longBreakDue)
+        {
+            // Smart typing delay: if user is mid-keystroke (< 3s since input), wait briefly for a natural pause
+            bool activelyTyping = snapshot.IdleSeconds < 3.0;
+            if (activelyTyping && _smartDelaySeconds < _settings.SmartTypingDelayMaxSeconds)
+            {
+                _smartDelaySeconds++;
+            }
+            else
+            {
+                TriggerReminder(now, snapshot.ForegroundCategory, snapshot.ForegroundProcessName, longBreakDue);
+            }
+        }
+
+        EmitStatus(now);
+    }
+
+    public void StartBreakNow()
+    {
+        var now = _clock.Now;
+        if (_state == EyeCareState.OnBreak)
+        {
+            return;
+        }
+
+        if (_state == EyeCareState.Reminding)
+        {
+            ReminderDismissed?.Invoke();
+        }
+
+        _state = EyeCareState.OnBreak;
+        _breakRemainingSeconds = _isCurrentCycleLongBreak
+            ? Math.Max(60, _settings.LongBreakDurationMinutes * 60)
+            : Math.Max(5, _settings.BreakDurationSeconds);
+        _smartDelaySeconds = 0;
+        RecordEvent(UsageEventType.BreakStarted, workSec: _workSeconds, note: _isCurrentCycleLongBreak ? "LongBreak" : "MicroBreak");
+        BreakStarted?.Invoke();
+        EmitStatus(now);
+    }
+
+    public void CancelBreak()
+    {
+        var now = _clock.Now;
+        if (_state != EyeCareState.OnBreak)
+        {
+            return;
+        }
+
+        int totalBreakSec = _isCurrentCycleLongBreak
+            ? Math.Max(60, _settings.LongBreakDurationMinutes * 60)
+            : Math.Max(5, _settings.BreakDurationSeconds);
+        int elapsed = Math.Max(0, totalBreakSec - _breakRemainingSeconds);
+        bool wasLong = _isCurrentCycleLongBreak;
+        _state = EyeCareState.Working;
+        _breakRemainingSeconds = 0;
+        _isCurrentCycleLongBreak = false;
+        if (wasLong)
+        {
+            _longBreakWorkSeconds = 0;
+            _workSeconds = 0;
+        }
+        else
+        {
+            // Give user a short 2-minute buffer rather than immediately re-popping on cancel
+            int workTarget = Math.Max(60, _settings.WorkIntervalMinutes * 60);
+            _workSeconds = Math.Max(0, workTarget - 120);
+        }
+        RecordEvent(UsageEventType.BreakCancelled, workSec: _workSeconds, restSec: elapsed, note: wasLong ? "LongBreak" : "MicroBreak");
+        BreakEnded?.Invoke(false);
+        EmitStatus(now);
+    }
+
+    public void SnoozeReminder(int? minutes = null)
+    {
+        var now = _clock.Now;
+        int snoozeMin = Math.Max(1, minutes ?? _settings.SnoozeMinutes);
+        if (_state == EyeCareState.Reminding)
+        {
+            ReminderDismissed?.Invoke();
+        }
+
+        _state = EyeCareState.Snoozed;
+        _snoozeRemainingSeconds = snoozeMin * 60;
+        _smartDelaySeconds = 0;
+        RecordEvent(UsageEventType.ReminderSnoozed, workSec: _workSeconds, note: $"+{snoozeMin}m");
+        EmitStatus(now);
+    }
+
+    public void SkipCycle()
+    {
+        var now = _clock.Now;
+        if (_state == EyeCareState.Reminding)
+        {
+            ReminderDismissed?.Invoke();
+        }
+
+        bool wasLong = _isCurrentCycleLongBreak;
+        RecordEvent(UsageEventType.ReminderSkipped, workSec: _workSeconds, note: wasLong ? "LongBreak" : "MicroBreak");
+        _workSeconds = 0;
+        if (wasLong)
+        {
+            _longBreakWorkSeconds = 0;
+            _isCurrentCycleLongBreak = false;
+        }
+        _smartDelaySeconds = 0;
+        _dndLoggedForCurrentCycle = false;
+        _state = EyeCareState.Working;
+        // Note: intentionally do NOT reset _continuousStreakSeconds when skipped,
+        // so monthly reports accurately see true uninterrupted screen time!
+        EmitStatus(now);
+    }
+
+    public void TogglePause()
+    {
+        var now = _clock.Now;
+        if (_state == EyeCareState.ManuallyPaused)
+        {
+            _state = EyeCareState.Working;
+            RecordEvent(UsageEventType.TimerResumed, workSec: _workSeconds);
+        }
+        else
+        {
+            if (_state == EyeCareState.Reminding)
+            {
+                ReminderDismissed?.Invoke();
+            }
+            if (_state == EyeCareState.OnBreak)
+            {
+                BreakEnded?.Invoke(false);
+            }
+            _state = EyeCareState.ManuallyPaused;
+            RecordEvent(UsageEventType.TimerPaused, workSec: _workSeconds);
+        }
+        EmitStatus(now);
+    }
+
+    public void FlushOpenStreak()
+    {
+        FinalizeStreak(_clock.Now);
+    }
+
+    private void TriggerReminder(DateTime now, ActivityCategory category, string? processName, bool isLongBreak)
+    {
+        _state = EyeCareState.Reminding;
+        _isCurrentCycleLongBreak = isLongBreak;
+        _smartDelaySeconds = 0;
+        _dndLoggedForCurrentCycle = false;
+        RecordEvent(
+            UsageEventType.ReminderShown,
+            workSec: isLongBreak ? _longBreakWorkSeconds : _workSeconds,
+            category: category,
+            processName: processName,
+            note: isLongBreak ? "LongBreak" : "MicroBreak");
+        ReminderTriggered?.Invoke();
+    }
+
+    private void CompleteGuidedBreak(DateTime now)
+    {
+        bool wasLong = _isCurrentCycleLongBreak;
+        int breakSec = wasLong
+            ? Math.Max(60, _settings.LongBreakDurationMinutes * 60)
+            : Math.Max(5, _settings.BreakDurationSeconds);
+        FinalizeStreak(now);
+        RecordEvent(
+            wasLong ? UsageEventType.LongBreakCompleted : UsageEventType.BreakCompleted,
+            workSec: wasLong ? _longBreakWorkSeconds : _workSeconds,
+            restSec: breakSec,
+            note: wasLong ? "LongBreak" : "MicroBreak");
+        _workSeconds = 0;
+        if (wasLong)
+        {
+            _longBreakWorkSeconds = 0;
+            _isCurrentCycleLongBreak = false;
+        }
+        _breakRemainingSeconds = 0;
+        _smartDelaySeconds = 0;
+        _dndLoggedForCurrentCycle = false;
+        _state = EyeCareState.Working;
+        BreakEnded?.Invoke(true);
+    }
+
+    private void CompleteNaturalRest(DateTime now, UsageEventType eventType, string note)
+    {
+        bool hadMeaningfulWork = _workSeconds >= 60 || _continuousStreakSeconds >= 60;
+        int prevWork = _workSeconds;
+        int restSec = _restElapsedSeconds;
+
+        FinalizeStreak(now);
+        _workSeconds = 0;
+        _smartDelaySeconds = 0;
+        _dndLoggedForCurrentCycle = false;
+        _restCompletedDuringCurrentIdle = true;
+        _state = EyeCareState.PossibleRest;
+
+        if (hadMeaningfulWork)
+        {
+            RecordEvent(eventType, workSec: prevWork, restSec: restSec, note: note);
+        }
+    }
+
+    private void FinalizeStreak(DateTime now)
+    {
+        if (_continuousStreakSeconds >= 60 && _streakStartTime.HasValue)
+        {
+            var start = _streakStartTime.Value;
+            StreakCompleted?.Invoke(_continuousStreakSeconds, start, now);
+            if (_continuousStreakSeconds >= 30 * 60)
+            {
+                RecordEvent(
+                    UsageEventType.LongStreakEnded,
+                    workSec: _continuousStreakSeconds,
+                    note: $"{start:HH:mm}-{now:HH:mm}");
+            }
+        }
+        _continuousStreakSeconds = 0;
+        _streakStartTime = null;
+    }
+
+    private void RecordEvent(
+        UsageEventType type,
+        int? workSec = null,
+        int? restSec = null,
+        ActivityCategory? category = null,
+        string? processName = null,
+        string? note = null)
+    {
+        EventRecorded?.Invoke(new UsageEvent
+        {
+            Timestamp = _clock.NowOffset,
+            Type = type,
+            WorkSeconds = workSec,
+            RestSeconds = restSec,
+            Category = category,
+            ProcessName = processName,
+            Note = note
+        });
+    }
+
+    private void EmitStatus(DateTime now) => StatusChanged?.Invoke(BuildStatus(now));
+
+    private EngineStatus BuildStatus(DateTime now) => new(
+        State: _state,
+        WorkSeconds: _workSeconds,
+        WorkTargetSeconds: Math.Max(60, _settings.WorkIntervalMinutes * 60),
+        BreakRemainingSeconds: _breakRemainingSeconds,
+        BreakTotalSeconds: _isCurrentCycleLongBreak
+            ? Math.Max(60, _settings.LongBreakDurationMinutes * 60)
+            : Math.Max(5, _settings.BreakDurationSeconds),
+        RestElapsedSeconds: _restElapsedSeconds,
+        SnoozeRemainingSeconds: _snoozeRemainingSeconds,
+        CurrentContinuousStreakSeconds: _continuousStreakSeconds,
+        DndReason: _lastDndReason,
+        Timestamp: now,
+        IsLongBreakActive: _isCurrentCycleLongBreak,
+        LongBreakWorkSeconds: _longBreakWorkSeconds,
+        LongBreakTargetSeconds: Math.Max(60, _settings.LongBreakIntervalMinutes * 60));
+}

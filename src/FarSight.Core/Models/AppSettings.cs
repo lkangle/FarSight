@@ -1,0 +1,115 @@
+namespace FarSight.Core.Models;
+
+public sealed class AppSettings
+{
+    // 20-20-20 Eye Care Engine
+    public int WorkIntervalMinutes { get; set; } = 20;
+    public int BreakDurationSeconds { get; set; } = 20;
+    public int SnoozeMinutes { get; set; } = 5;
+
+    // Dual-tier OSHA / HSE / AOA Hourly Long Break (e.g., 5 min away from screen every 60 min)
+    public bool EnableLongBreak { get; set; } = true;
+    public int LongBreakIntervalMinutes { get; set; } = 60;
+    public int LongBreakDurationMinutes { get; set; } = 5;
+
+    /// <summary>
+    /// Continuous keyboard/mouse idle seconds (when no audio/fullscreen DND) treated as natural rest.
+    /// </summary>
+    public int AutoIdleResetSeconds { get; set; } = 60;
+
+    /// <summary>
+    /// Max extra seconds to wait for a brief typing pause when 20-min threshold is reached.
+    /// Default 0 because ReminderPillWindow is non-activating (WS_EX_NOACTIVATE) and never steals focus.
+    /// </summary>
+    public int SmartTypingDelayMaxSeconds { get; set; } = 0;
+
+    public bool EnableMeetingAndFullscreenDnd { get; set; } = true;
+    public bool DimMonitorDuringBreak { get; set; } = true;
+    public int BreakDimDeltaPercent { get; set; } = 15;
+    public bool PlayBreakEndChime { get; set; } = true;
+    public bool AutoStartWithWindows { get; set; } = false;
+
+    // Appearance Theme: Auto (day 07:00-19:30 / night 19:30-07:00) | Light | Dark
+    public string ThemeMode { get; set; } = "Auto";
+
+    // Display Brightness & Windows Native Night Light Color Temperature Schedule
+    public bool AutoDisplayScheduleEnabled { get; set; } = true;
+    /// <summary>
+    /// Controls Windows 10/11 native Night Light (DWM Hardware CTM) for zero MPO mouse lag and universal compatibility.
+    /// </summary>
+    public bool EnableColorTempGamma { get; set; } = true;
+    public string ActiveDisplayPreset { get; set; } = "Auto"; // Auto | Office | Evening | Night | Custom
+    public int ManualBrightness { get; set; } = 58;
+    public int ManualKelvin { get; set; } = 5600;
+    public List<SchedulePoint> DisplaySchedule { get; set; } = CreateDefaultSchedule();
+
+    // Meeting / DND process names (case-insensitive, without .exe)
+    public List<string> MeetingProcessNames { get; set; } = CreateDefaultMeetingProcesses();
+
+    // Pure music player process names ignored when detecting video playback during idle rest
+    public List<string> IgnoredMusicProcessNames { get; set; } = CreateDefaultMusicProcesses();
+
+    public static List<string> CreateDefaultMeetingProcesses() => new()
+    {
+        "wemeetapp",
+        "TencentMeeting",
+        "Feishu",
+        "Lark",
+        "Zoom",
+        "Teams",
+        "ms-teams",
+        "DingTalk",
+        "obs64"
+    };
+
+    public static List<string> CreateDefaultMusicProcesses() => new()
+    {
+        "cloudmusic",
+        "QQMusic",
+        "SodaMusic",
+        "KuGou",
+        "KwMusic",
+        "Ximalaya",
+        "咪咕音乐",
+        "Spotify",
+        "AppleMusic",
+        "iTunes",
+        "lx-music-desktop",
+        "MusicFree",
+        "YesPlayMusic",
+        "Listen1",
+        "foobar2000",
+        "MusicBee",
+        "AIMP",
+        "Cider"
+    };
+
+    // Optional user context note for local usage summary exports
+    public string LlmUserProfileNote { get; set; } =
+        "长期高频盯屏的桌面电脑用户，目标是落实 20-20-20 远眺、减少连续长时间盯屏并优化夜间屏幕亮度与色温。";
+
+    /// <summary>
+    /// Evidence-based indoor office/home curve grounded in ISO 9241-303 (120-200 cd/m2 indoor comfort)
+    /// and AAO ambient-matching guidelines for a ~350 cd/m2 monitor (e.g. Dell S2725QS),
+    /// avoiding overly dim/muddy contrast collapse and excessive orange tint during evening coding.
+    /// </summary>
+    public static List<SchedulePoint> CreateDefaultSchedule() => new()
+    {
+        new SchedulePoint { Hour = 8, Minute = 30, Brightness = 68, Kelvin = 6500 },
+        new SchedulePoint { Hour = 17, Minute = 30, Brightness = 65, Kelvin = 6300 },
+        new SchedulePoint { Hour = 19, Minute = 30, Brightness = 58, Kelvin = 5800 },
+        new SchedulePoint { Hour = 21, Minute = 0, Brightness = 52, Kelvin = 5300 },
+        new SchedulePoint { Hour = 23, Minute = 0, Brightness = 45, Kelvin = 4800 }
+    };
+}
+
+public sealed class SchedulePoint
+{
+    public int Hour { get; set; }
+    public int Minute { get; set; }
+    public int Brightness { get; set; } // 0..100
+    public int Kelvin { get; set; }     // 2700..6500
+
+    public int TotalMinutes => Math.Clamp(Hour, 0, 23) * 60 + Math.Clamp(Minute, 0, 59);
+    public string TimeLabel => $"{Hour:D2}:{Minute:D2}";
+}

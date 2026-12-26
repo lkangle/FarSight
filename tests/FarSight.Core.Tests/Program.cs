@@ -1,0 +1,535 @@
+using FarSight.Core.Abstractions;
+using FarSight.Core.Engine;
+using FarSight.Core.Models;
+using FarSight.Core.Telemetry;
+
+namespace FarSight.Core.Tests;
+
+internal static class Program
+{
+    private static int _passed;
+    private static int _failed;
+
+    private static int Main()
+    {
+        Console.WriteLine("=== FarSight.Core Automated Test Suite ===");
+        Run("20-min work triggers reminder with smart typing delay", Test_20MinWork_TriggersReminder_AndSmartTypingDelay);
+        Run("Guided 20s break resets work timer and records streak", Test_GuidedBreak_20s_ResetsWorkAndStreak);
+        Run("Natural 45s keyboard/mouse idle resets timer once", Test_NaturalIdle45s_ResetsTimer_AndStaysIdle);
+        Run("Audio playback during idle prevents false rest reset", Test_AudioPlayingDuringIdle_PreventsFalseRestReset);
+        Run("Screen lock for 20s always triggers lock-rest reset", Test_ScreenLock20s_GuaranteedRestReset);
+        Run("Meeting and fullscreen DND defers reminder gracefully", Test_MeetingAndFullscreenDnd_DefersReminder);
+        Run("Snooze and skip preserve true continuous streak", Test_SnoozeAndSkip_PreserveContinuousStreak);
+        Run("Future camera IPresenceSensor extension hook works", Test_FutureCameraPresenceSensorHook);
+        Run("Display schedule smooth interpolation and night plateau", Test_DisplayScheduleCalculator);
+        Run("TelemetryStore persistence and LLM report generation", Test_TelemetryStore_And_LlmReportGenerator);
+        Run("Windows 11 Night Light CloudStore binary codec round-trip", Test_NightLightBlobCodec);
+        Run("Dual-tier hourly long break preserves budget across 20s micro-breaks", Test_DualTierHourlyLongBreak);
+        Run("Default settings trigger reminder at exact 20:00 with zero lag", Test_DefaultSettings_TriggersReminderAtExact20Min);
+        Run("Chromium multi-process audio matches foreground and ignores pure music", Test_ChromiumMultiProcessAudio_AndMusicIgnore);
+
+        Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
+        return _failed == 0 ? 0 : 1;
+    }
+
+    private static void Run(string name, Action test)
+    {
+        try
+        {
+            test();
+            _passed++;
+            Console.WriteLine($"[PASS] {name}");
+        }
+        catch (Exception ex)
+        {
+            _failed++;
+            Console.WriteLine($"[FAIL] {name}: {ex.Message}");
+        }
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static void Test_20MinWork_TriggersReminder_AndSmartTypingDelay()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 10, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, SmartTypingDelayMaxSeconds = 30 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int reminderCount = 0;
+        engine.ReminderTriggered += () => reminderCount++;
+
+        var activeTyping = new ActivitySnapshot(0.2, false, false, false, false, ActivityCategory.Coding);
+        for (int i = 0; i < 1200; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(activeTyping);
+        }
+
+        // Still actively typing (<3s idle) -> smart delay holds back reminder briefly
+        Assert(reminderCount == 0, $"Expected smart typing delay to hold reminder at 1200s, got {reminderCount}");
+
+        // User pauses typing for 3.5s -> reminder pops immediately
+        clock.AdvanceSeconds(1);
+        engine.Tick(new ActivitySnapshot(3.5, false, false, false, false, ActivityCategory.Coding));
+        Assert(reminderCount == 1, "Expected reminder to trigger once user paused typing");
+        Assert(engine.CurrentStatus.State == EyeCareState.Reminding, "Expected state Reminding");
+    }
+
+    private static void Test_GuidedBreak_20s_ResetsWorkAndStreak()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 14, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, BreakDurationSeconds = 20 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int completedBreaks = 0;
+        int recordedStreakSec = 0;
+        engine.BreakEnded += ok => { if (ok) completedBreaks++; };
+        engine.StreakCompleted += (sec, _, _) => recordedStreakSec = sec;
+
+        var active = new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding);
+        for (int i = 0; i < 600; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+
+        engine.StartBreakNow();
+        Assert(engine.CurrentStatus.State == EyeCareState.OnBreak, "Expected OnBreak state");
+
+        for (int i = 0; i < 20; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+
+        Assert(completedBreaks == 1, "Expected 1 completed break");
+        Assert(recordedStreakSec == 600, $"Expected streak 600s, got {recordedStreakSec}");
+        Assert(engine.CurrentStatus.State == EyeCareState.Working, "Expected return to Working");
+        Assert(engine.CurrentStatus.WorkSeconds == 0, "Expected WorkSeconds reset to 0");
+        Assert(engine.CurrentStatus.CurrentContinuousStreakSeconds == 0, "Expected streak reset to 0");
+    }
+
+    private static void Test_NaturalIdle45s_ResetsTimer_AndStaysIdle()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 15, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, AutoIdleResetSeconds = 45 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int autoRests = 0;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.AutoRestCompleted) autoRests++; };
+
+        var active = new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding);
+        for (int i = 0; i < 300; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+
+        // User walks away for 120 seconds
+        for (int i = 1; i <= 120; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(5 + i, false, false, false, false, ActivityCategory.Coding));
+        }
+
+        Assert(autoRests == 1, $"Expected exactly 1 AutoRestCompleted, got {autoRests}");
+        Assert(engine.CurrentStatus.WorkSeconds == 0, "Expected WorkSeconds to stay 0 while still idle");
+        Assert(engine.CurrentStatus.State == EyeCareState.PossibleRest, "Expected PossibleRest while still away");
+    }
+
+    private static void Test_AudioPlayingDuringIdle_PreventsFalseRestReset()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 16, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, AutoIdleResetSeconds = 45 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int autoRests = 0;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.AutoRestCompleted) autoRests++; };
+
+        // Watching a video: keyboard/mouse idle 60s, but system audio is playing!
+        for (int i = 1; i <= 120; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(10 + i, false, IsAudioPlaying: true, false, false, ActivityCategory.BrowserAndDocs));
+        }
+
+        Assert(autoRests == 0, "Audio playing must prevent false auto-rest reset");
+        Assert(engine.CurrentStatus.WorkSeconds == 120, $"Expected WorkSeconds=120 while watching video, got {engine.CurrentStatus.WorkSeconds}");
+    }
+
+    private static void Test_ScreenLock20s_GuaranteedRestReset()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 16, 30, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, BreakDurationSeconds = 20 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int lockRests = 0;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.LockRestCompleted) lockRests++; };
+
+        var active = new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding);
+        for (int i = 0; i < 400; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+
+        // Win+L lock for 20s even with audio playing
+        for (int i = 0; i < 20; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, IsSessionLocked: true, IsAudioPlaying: true, false, false, ActivityCategory.Other));
+        }
+
+        Assert(lockRests == 1, $"Expected 1 LockRestCompleted, got {lockRests}");
+        Assert(engine.CurrentStatus.WorkSeconds == 0, "Expected WorkSeconds reset after 20s screen lock");
+    }
+
+    private static void Test_MeetingAndFullscreenDnd_DefersReminder()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 11, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 1, SmartTypingDelayMaxSeconds = 0, EnableMeetingAndFullscreenDnd = true };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int reminders = 0;
+        int dndEvents = 0;
+        engine.ReminderTriggered += () => reminders++;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.DndDeferred) dndEvents++; };
+
+        var meeting = new ActivitySnapshot(1.0, false, true, false, IsMeetingActive: true, ActivityCategory.MeetingAndMedia, "会议中");
+        for (int i = 0; i < 90; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(meeting);
+        }
+
+        Assert(reminders == 0, "Must not pop reminder during active meeting");
+        Assert(dndEvents == 1, $"Expected DndDeferred logged once per cycle, got {dndEvents}");
+        Assert(engine.CurrentStatus.State == EyeCareState.DndPaused, "Expected DndPaused state");
+    }
+
+    private static void Test_SnoozeAndSkip_PreserveContinuousStreak()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 13, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 1, SnoozeMinutes = 2, SmartTypingDelayMaxSeconds = 0 };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int reminders = 0;
+        engine.ReminderTriggered += () => reminders++;
+
+        var active = new ActivitySnapshot(1.0, false, false, false, false, ActivityCategory.Coding);
+        for (int i = 0; i < 60; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+        Assert(reminders == 1, "Expected initial reminder at 60s");
+
+        engine.SnoozeReminder(2);
+        for (int i = 0; i < 120; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+        Assert(reminders == 2, "Expected second reminder after 2m snooze");
+
+        engine.SkipCycle();
+        Assert(engine.CurrentStatus.WorkSeconds == 0, "SkipCycle should reset 20m cycle timer");
+        Assert(engine.CurrentStatus.CurrentContinuousStreakSeconds == 180,
+            $"SkipCycle must preserve true continuous streak (expected 180, got {engine.CurrentStatus.CurrentContinuousStreakSeconds})");
+    }
+
+    private static void Test_FutureCameraPresenceSensorHook()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 17, 0, 0));
+        var settings = new AppSettings { WorkIntervalMinutes = 20, BreakDurationSeconds = 20, AutoIdleResetSeconds = 45 };
+        var fakeCam = new FakePresenceSensor { IsEnabled = true, CurrentState = PresenceState.Present };
+        var engine = new EyeCareEngine(settings, clock, fakeCam);
+
+        int autoRests = 0;
+        engine.EventRecorded += ev => { if (ev.Type == UsageEventType.AutoRestCompleted) autoRests++; };
+
+        // Even with 60s keyboard idle, camera sees user staring at screen -> do NOT auto-reset
+        for (int i = 1; i <= 60; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(5 + i, false, false, false, false, ActivityCategory.Coding));
+        }
+        Assert(autoRests == 0, "Camera PresenceState.Present must block false idle reset");
+
+        // User looks away from monitor for 20s -> resets in BreakDurationSeconds (20s)
+        fakeCam.CurrentState = PresenceState.LookingAway;
+        for (int i = 1; i <= 20; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding));
+        }
+        Assert(autoRests == 1, "Camera LookingAway for 20s must trigger AutoRestCompleted");
+    }
+
+    private static void Test_DisplayScheduleCalculator()
+    {
+        var settings = new AppSettings(); // Default Auto schedule
+
+        var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 12, 0, 0), settings);
+        Assert(noon.Brightness >= 65 && noon.Brightness <= 68, $"Expected noon brightness 65-68, got {noon.Brightness}");
+        Assert(noon.Kelvin >= 6300 && noon.Kelvin <= 6500, $"Expected noon kelvin 6300-6500, got {noon.Kelvin}");
+
+        // Midpoint between 19:30 (58%, 5800K) and 21:00 (52%, 5300K) => 20:15 should be ~55%, 5550K
+        var eve = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 20, 15, 0), settings);
+        Assert(eve.Brightness == 55, $"Expected 20:15 brightness 55, got {eve.Brightness}");
+        Assert(Math.Abs(eve.Kelvin - 5550) <= 5, $"Expected 20:15 kelvin ~5550, got {eve.Kelvin}");
+
+        // Late night 01:30 AM must stay steady at night plateau (45%, 4800K)
+        var lateNight = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 1, 30, 0), settings);
+        Assert(lateNight.Brightness == 45 && lateNight.Kelvin == 4800,
+            $"Expected 01:30 AM plateau 45%/4800K, got {lateNight.Brightness}%/{lateNight.Kelvin}K");
+
+        // Kelvin RGB check
+        var (r65, g65, b65) = DisplayScheduleCalculator.KelvinToRgbMultipliers(6500);
+        Assert(r65 == 1.0 && g65 == 1.0 && b65 == 1.0, "6500K must be identity (1,1,1)");
+        var (r45, g45, b45) = DisplayScheduleCalculator.KelvinToRgbMultipliers(4500);
+        Assert(r45 == 1.0 && g45 < 1.0 && b45 < g45, $"4500K must reduce blue > green, got ({r45},{g45},{b45})");
+    }
+
+    private static void Test_TelemetryStore_And_LlmReportGenerator()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "FarSightTest_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var settings = new AppSettings();
+            var day = new DateTime(2026, 12, 25, 22, 10, 0);
+            using (var store = new TelemetryStore(tempDir))
+            {
+                for (int i = 0; i < 120; i++)
+                {
+                    store.RecordActiveSecond(day.AddSeconds(i), ActivityCategory.Coding, brightness: 78, kelvin: 5200, processName: "Code");
+                }
+                for (int i = 120; i < 180; i++)
+                {
+                    store.RecordActiveSecond(day.AddSeconds(i), ActivityCategory.BrowserAndDocs, brightness: 78, kelvin: 5200, processName: "chrome");
+                }
+                store.EndActiveProcessSession();
+                store.RecordStreak(50 * 60, new DateTime(2026, 12, 25, 14, 10, 0), new DateTime(2026, 12, 25, 15, 0, 0));
+                store.RecordEvent(new UsageEvent { Timestamp = new DateTimeOffset(day), Type = UsageEventType.ReminderShown, WorkSeconds = 1200, ProcessName = "Code" });
+                store.RecordEvent(new UsageEvent { Timestamp = new DateTimeOffset(day.AddSeconds(20)), Type = UsageEventType.BreakCompleted, RestSeconds = 20 });
+                store.RecordEvent(new UsageEvent { Timestamp = new DateTimeOffset(day.AddSeconds(30)), Type = UsageEventType.BreakCancelled, RestSeconds = 6 });
+                store.RecordEvent(new UsageEvent { Timestamp = new DateTimeOffset(day.AddSeconds(40)), Type = UsageEventType.TimerPaused, WorkSeconds = 120 });
+                store.RecordEvent(new UsageEvent { Timestamp = new DateTimeOffset(day.AddSeconds(50)), Type = UsageEventType.NightLightToggled, Note = "On" });
+                store.Flush();
+            }
+
+            // Reload from a brand new store instance to prove persistence works
+            using var reloaded = new TelemetryStore(tempDir);
+            var recent = reloaded.LoadRecentDays(day, 7);
+            Assert(recent.Count == 1, $"Expected 1 day persisted, got {recent.Count}");
+            var summary = recent[0];
+            Assert(summary.ActiveSeconds == 180, $"Expected 180 active seconds, got {summary.ActiveSeconds}");
+            Assert(summary.LateNightActiveSeconds == 180, "Expected 180 late-night seconds after 22:00");
+            Assert(summary.NightHighBrightnessSeconds == 180, "Expected 180 night high-brightness (>55%) seconds");
+            Assert(summary.StreaksOver45Min == 1 && summary.LongestStreakWindow == "14:10-15:00", "Expected 50m streak recorded");
+            Assert(summary.BreaksCompleted == 1 && summary.BreaksCancelled == 1 && summary.RemindersShown == 1, "Expected break counters persisted");
+            Assert(summary.ManualPauseCount == 1 && summary.NightLightToggleCount == 1, "Expected pause & NightLight toggle counters persisted");
+            Assert(summary.ProcessSeconds.GetValueOrDefault("Code") == 120, $"Expected Code=120s, got {summary.ProcessSeconds.GetValueOrDefault("Code")}");
+            Assert(summary.ProcessSeconds.GetValueOrDefault("chrome") == 60, $"Expected chrome=60s, got {summary.ProcessSeconds.GetValueOrDefault("chrome")}");
+            Assert(summary.ContextSwitchCount == 1, $"Expected ContextSwitchCount=1, got {summary.ContextSwitchCount}");
+
+            string jsonlPath = Path.Combine(tempDir, "events-2026-12.jsonl");
+            var lines = File.ReadAllLines(jsonlPath);
+            Assert(File.Exists(jsonlPath) && lines.Length == 7, $"Expected 7 JSONL event lines (2 focus sessions + 5 events), got {lines.Length}");
+            string jsonl = string.Join("\n", lines);
+            Assert(jsonl.Contains("\"AppFocusSession\"") && jsonl.Contains("\"ProcessName\":\"Code\"") && jsonl.Contains("\"ProcessName\":\"chrome\""),
+                "Expected AppFocusSession entries with ProcessName for Code and chrome");
+
+            string report = LlmReportGenerator.GeneratePromptMarkdown(recent, settings, 7, day);
+            Assert(report.Contains("程序员用眼习惯分析请求"), "Report missing title");
+            Assert(report.Contains("14:10-15:00"), "Report missing longest streak window");
+            Assert(report.Contains("编码 / IDE 与终端"), "Report missing coding category");
+            Assert(report.Contains("夜间过亮(>70%)"), "Report missing night high brightness insight");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private static void Test_NightLightBlobCodec()
+    {
+        // Real Windows 11 Build 26300 bluelightreductionstate (ON, 40 bytes)
+        byte[] stateOn =
+        {
+            0x43, 0x42, 0x01, 0x00, 0x0A, 0x02, 0x01, 0x00, 0x2A, 0x06,
+            0xBD, 0xE3, 0xB8, 0xD9, 0x06, 0x2A, 0x2B, 0x0E, 0x12,
+            0x43, 0x42, 0x01, 0x00, 0x10, 0x00,
+            0xC6, 0x14, 0xE1, 0xC2, 0x89, 0xA9, 0xF0, 0x89, 0xE5, 0xEE, 0x01,
+            0x00, 0x00, 0x00, 0x00
+        };
+
+        Assert(NightLightBlobCodec.TryDecodeEnabled(stateOn, out bool enabled1) && enabled1, "Expected ON decoded");
+
+        var stateOff = NightLightBlobCodec.PatchEnabled(stateOn, false, 1798206000);
+        Assert(stateOff != null && stateOff.Length == 38, "OFF blob should shrink by 2 bytes");
+        Assert(stateOff![18] == 0x10, "Inner payload length byte should decrement by 2");
+        Assert(NightLightBlobCodec.TryDecodeEnabled(stateOff, out bool enabled2) && !enabled2, "Expected OFF decoded");
+
+        var stateOnAgain = NightLightBlobCodec.PatchEnabled(stateOff, true, 1798206000);
+        Assert(stateOnAgain != null && stateOnAgain.Length == 40, "Re-enabled blob should restore 40 bytes");
+        Assert(stateOnAgain![18] == 0x12, "Inner payload length byte should restore to 0x12");
+        Assert(NightLightBlobCodec.TryDecodeEnabled(stateOnAgain, out bool enabled3) && enabled3, "Expected ON re-decoded");
+        Assert(NightLightBlobCodec.ReadTimestamp(stateOnAgain) > NightLightBlobCodec.ReadTimestamp(stateOff), "Timestamp must strictly advance");
+
+        // Real Windows 11 Build 26300 bluelightreductionsettings (4380K)
+        byte[] settingsBlob =
+        {
+            0x43, 0x42, 0x01, 0x00, 0x0A, 0x02, 0x01, 0x00, 0x2A, 0x06,
+            0xBB, 0xDD, 0xB9, 0xD9, 0x06, 0x2A, 0x2B, 0x0E, 0x25,
+            0x43, 0x42, 0x01, 0x00, 0x02, 0x01,
+            0xCA, 0x14, 0x0E, 0x11, 0x2E, 0x1E, 0x00,
+            0xCA, 0x1E, 0x0E, 0x06, 0x00,
+            0xCF, 0x28, 0xB8, 0x44,
+            0xCA, 0x32, 0x0E, 0x11, 0x2E, 0x05, 0x00,
+            0xCA, 0x3C, 0x0E, 0x06, 0x2E, 0x36, 0x00,
+            0x00, 0x00, 0x00, 0x00
+        };
+
+        Assert(NightLightBlobCodec.TryDecodeKelvin(settingsBlob, out int k0) && k0 == 4380, $"Expected 4380K, got {k0}");
+        Assert(NightLightBlobCodec.KelvinToStrengthPercent(4380) == 40, "Expected 4380K == 40% Win11 Night Light strength");
+        Assert(NightLightBlobCodec.StrengthPercentToKelvin(0) == 6500 && NightLightBlobCodec.StrengthPercentToKelvin(100) == 1200, "Strength bounds mismatch");
+        Assert(!NightLightBlobCodec.IsPreviewing(settingsBlob), "Original blob should not have preview flag");
+
+        // Test Build 26300 PREVIEWING (C2 46 01) pulse insert & clean removal + +2s monotonic timestamp
+        var withPreview = NightLightBlobCodec.PatchKelvin(settingsBlob, 5300, 1798206100, previewing: true);
+        Assert(withPreview != null && withPreview.Length == settingsBlob.Length + 3, "Preview blob should grow by 3 bytes (C2 46 01)");
+        Assert(NightLightBlobCodec.IsPreviewing(withPreview), "Expected preview flag ON");
+        Assert(NightLightBlobCodec.TryDecodeKelvin(withPreview, out int pk) && pk == 5300, "Expected 5300K with preview ON");
+
+        var afterPreview = NightLightBlobCodec.PatchKelvin(withPreview, 5300, 1798206100, previewing: false);
+        Assert(afterPreview != null && afterPreview.Length == settingsBlob.Length, "Preview cleanup should restore exact original length");
+        Assert(!NightLightBlobCodec.IsPreviewing(afterPreview), "Expected preview flag cleared");
+        Assert(NightLightBlobCodec.ReadTimestamp(afterPreview!) >= NightLightBlobCodec.ReadTimestamp(withPreview!) + 2, "Expected >= +2s timestamp step");
+
+        foreach (int targetK in new[] { 1200, 2700, 4800, 5300, 5800, 6500 })
+        {
+            var patched = NightLightBlobCodec.PatchKelvin(settingsBlob, targetK, 1798206100);
+            int decodedK = 0;
+            bool ok = patched != null && NightLightBlobCodec.TryDecodeKelvin(patched, out decodedK);
+            Assert(ok && decodedK == targetK,
+                $"Kelvin round-trip failed for {targetK}, got {decodedK}");
+        }
+    }
+
+    private static void Test_DualTierHourlyLongBreak()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 25, 10, 0, 0));
+        var settings = new AppSettings
+        {
+            WorkIntervalMinutes = 20,
+            BreakDurationSeconds = 20,
+            EnableLongBreak = true,
+            LongBreakIntervalMinutes = 60,
+            LongBreakDurationMinutes = 5,
+            SmartTypingDelayMaxSeconds = 0
+        };
+        var engine = new EyeCareEngine(settings, clock);
+
+        int longBreakCompleted = 0;
+        engine.EventRecorded += ev =>
+        {
+            if (ev.Type == UsageEventType.LongBreakCompleted) longBreakCompleted++;
+        };
+
+        var active = new ActivitySnapshot(1.0, false, false, false, false, ActivityCategory.Coding, null, "Code");
+
+        // Cycle 1 (20m) -> micro-break (20s) should NOT reset hourly budget
+        for (int i = 0; i < 1200; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(engine.CurrentStatus.State == EyeCareState.Reminding && !engine.CurrentStatus.IsLongBreakActive, "Cycle 1 should trigger micro-break");
+        engine.StartBreakNow();
+        for (int i = 0; i < 20; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds == 1200, "20s micro-break must preserve hourly long-break counter");
+
+        // Cycle 2 (40m total) -> micro-break (20s)
+        for (int i = 0; i < 1200; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(!engine.CurrentStatus.IsLongBreakActive, "Cycle 2 (40m) should still be micro-break");
+        engine.StartBreakNow();
+        for (int i = 0; i < 20; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds == 2400, "Expected 2400s accumulated toward 60m long break");
+
+        // Cycle 3 (60m total) -> must trigger Long Break (5m)
+        for (int i = 0; i < 1200; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(engine.CurrentStatus.State == EyeCareState.Reminding && engine.CurrentStatus.IsLongBreakActive,
+            "At 60m accumulated work, reminder must upgrade to hourly Long Break");
+
+        engine.StartBreakNow();
+        Assert(engine.CurrentStatus.BreakTotalSeconds == 300, $"Expected 300s long break, got {engine.CurrentStatus.BreakTotalSeconds}");
+        for (int i = 0; i < 300; i++) { clock.AdvanceSeconds(1); engine.Tick(active); }
+        Assert(longBreakCompleted == 1, $"Expected 1 LongBreakCompleted event, got {longBreakCompleted}");
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds == 0 && !engine.CurrentStatus.IsLongBreakActive,
+            "Completing long break must reset hourly counter");
+    }
+
+    private static void Test_DefaultSettings_TriggersReminderAtExact20Min()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 26, 0, 30, 0));
+        var settings = new AppSettings(); // Default SmartTypingDelayMaxSeconds == 0
+        var engine = new EyeCareEngine(settings, clock);
+
+        int reminderCount = 0;
+        engine.ReminderTriggered += () => reminderCount++;
+
+        var activeTyping = new ActivitySnapshot(0.1, false, false, false, false, ActivityCategory.Coding, null, "Antigravity");
+        for (int i = 0; i < 1200; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(activeTyping);
+        }
+
+        Assert(reminderCount == 1, $"Default settings must trigger reminder at exact 1200s even while typing, got {reminderCount}");
+        Assert(engine.CurrentStatus.State == EyeCareState.Reminding, "Expected Reminding immediately at 20:00");
+    }
+
+    private static void Test_ChromiumMultiProcessAudio_AndMusicIgnore()
+    {
+        var music = new HashSet<string>(AppSettings.CreateDefaultMusicProcesses(), StringComparer.OrdinalIgnoreCase);
+        var meetings = new HashSet<string>(AppSettings.CreateDefaultMeetingProcesses(), StringComparer.OrdinalIgnoreCase);
+        var videos = new HashSet<string>(new[] { "bilibili", "vlc", "mpv", "PotPlayerMini64" }, StringComparer.OrdinalIgnoreCase);
+
+        // Chromium multi-process: ego main window PID=12256, AudioService subprocess PID=26752 -> MUST match!
+        Assert(AudioSessionPolicy.ShouldTreatAsWatching(26752, "ego", 12256, "ego", music, meetings, videos),
+            "Chromium AudioService subprocess (different PID, same process name 'ego') must match foreground");
+
+        // Same for Chrome / Edge
+        Assert(AudioSessionPolicy.ShouldTreatAsWatching(9999, "chrome", 1111, "chrome", music, meetings, videos),
+            "Chrome AudioService subprocess must match foreground");
+
+        // Background non-foreground browser playing audio must STILL be ignored (so background web music doesn't block rest)
+        Assert(!AudioSessionPolicy.ShouldTreatAsWatching(26752, "ego", 5524, "Antigravity", music, meetings, videos),
+            "Non-foreground browser audio should remain ignored");
+
+        // Pure music app in foreground or background must ALWAYS be ignored
+        Assert(!AudioSessionPolicy.ShouldTreatAsWatching(8888, "cloudmusic", 8888, "cloudmusic", music, meetings, videos),
+            "Pure music player cloudmusic must be ignored");
+
+        // Dedicated video player & meeting app always count as watching
+        Assert(AudioSessionPolicy.ShouldTreatAsWatching(7777, "bilibili", 5524, "Antigravity", music, meetings, videos),
+            "Dedicated bilibili video player must count as watching");
+        Assert(AudioSessionPolicy.ShouldTreatAsWatching(6666, "wemeetapp", 5524, "Antigravity", music, meetings, videos),
+            "Meeting app audio must count as watching");
+    }
+
+    private sealed class FakeClock : IClock
+    {
+        public FakeClock(DateTime start) => Now = start;
+        public DateTime Now { get; private set; }
+        public DateTimeOffset NowOffset => new(Now);
+        public void AdvanceSeconds(int sec) => Now = Now.AddSeconds(sec);
+    }
+
+    private sealed class FakePresenceSensor : IPresenceSensor
+    {
+        public bool IsEnabled { get; set; }
+        public PresenceState CurrentState { get; set; } = PresenceState.Unknown;
+        public PresenceReading ReadPresence() => new(CurrentState, 65.0, 0.99);
+    }
+}

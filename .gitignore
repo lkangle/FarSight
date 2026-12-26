@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+dist/
+*.exe
+*.dll
+*.pdb
+
+# Local user settings & telemetry logs (never commit personal usage data)
+data/
+**/data/
+
+# IDE & OS files
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

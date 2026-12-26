@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FarSight 远眺助手 — 轻暖原生 Windows 11 程序员护眼工具</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
+
+    /* Night Mode (Obsidian Liquid Glass + Sunset Coral/Amber) */
+    --bg-canvas: #0b0c10;
+    --bg-canvas-2: #11131a;
+    --glass-bg: rgba(28, 31, 40, 0.68);
+    --glass-bg-strong: rgba(30, 34, 44, 0.88);
+    --glass-soft: rgba(19, 21, 28, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.11);
+    --glass-border-top: rgba(255, 255, 255, 0.24);
+    --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+
+    /* App Window Surface (1:1 WPF DarkFluentTheme) */
+    --app-win-bg: #13151b;
+    --app-sidebar-bg: #0f1116;
+    --app-card-bg: #1a1d26;
+    --app-card-inner: #14171f;
+    --app-chip-bg: #232734;
+    --app-chip-hover: #2c3242;
+    --app-nav-active: rgba(255, 255, 255, 0.085);
+    --app-win-shadow: 0 34px 96px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+    /* Crisp Tactile Secondary Buttons (Dark Mode) */
+    --btn-bg: linear-gradient(180deg, rgba(56, 62, 78, 0.92) 0%, rgba(40, 44, 56, 0.94) 100%);
+    --btn-hover: linear-gradient(180deg, rgba(68, 75, 94, 0.96) 0%, rgba(50, 56, 70, 0.98) 100%);
+    --btn-border: rgba(255, 255, 255, 0.20);
+    --btn-border-hover: rgba(255, 255, 255, 0.34);
+    --btn-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+    --text-primary: #f5f7fa;
+    --text-secondary: #a4adbd;
+    --text-muted: #8690a3;
+
+    --accent: #ff7b54;
+    --accent-2: #ff5d38;
+    --accent-soft: rgba(255, 123, 84, 0.16);
+    --accent-text: #160c08;
+    --warm: #ffb24d;
+    --warm-soft: rgba(255, 178, 77, 0.16);
+    --blue: #74a8ff;
+    --blue-soft: rgba(116, 168, 255, 0.16);
+    --track: rgba(255, 255, 255, 0.09);
+    --divider: rgba(255, 255, 255, 0.085);
+    --orb-1: rgba(255, 123, 84, 0.26);
+    --orb-2: rgba(255, 178, 77, 0.18);
+    --orb-3: rgba(116, 168, 255, 0.12);
+    --spotlight: rgba(255, 145, 102, 0.12);
+    --grid-line: rgba(255, 255, 255, 0.035);
+    --switch-off: rgba(255, 255, 255, 0.16);
+  }
+
+  [data-theme="light"] {
+    /* Day Mode (Alabaster Mist + Pure Frosted White Glass + High-Contrast Tactile Controls) */
+    --bg-canvas: #ebe7e0;
+    --bg-canvas-2: #e1dcd3;
+    --glass-bg: rgba(255, 255, 255, 0.76);
+    --glass-bg-strong: rgba(255, 255, 255, 0.92);
+    --glass-soft: rgba(242, 238, 231, 0.86);
+    --glass-border: rgba(22, 23, 26, 0.10);
+    --glass-border-top: rgba(255, 255, 255, 0.98);
+    --glass-shadow: 0 20px 52px rgba(24, 20, 14, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+    /* App Window Surface (1:1 WPF LightFluentTheme) */
+    --app-win-bg: #f6f3ee;
+    --app-sidebar-bg: #eeebe4;
+    --app-card-bg: #ffffff;
+    --app-card-inner: #f5f2ec;
+    --app-chip-bg: #f1ede6;
+    --app-chip-hover: #e7e1d7;
+    --app-nav-active: #ffffff;
+    --app-win-shadow: 0 28px 76px rgba(24, 20, 14, 0.16), 0 0 0 1px rgba(22, 23, 26, 0.12), inset 0 1px 0 #ffffff;
+
+    /* Crisp High-Contrast Tactile Secondary Buttons */
+    --btn-bg: linear-gradient(180deg, #ffffff 0%, #ebe6dc 100%);
+    --btn-hover: linear-gradient(180deg, #ffffff 0%, #e1dbd0 100%);
+    --btn-border: rgba(22, 23, 26, 0.22);
+    --btn-border-hover: rgba(22, 23, 26, 0.36);
+    --btn-shadow: 0 3px 10px rgba(24, 20, 14, 0.09), inset 0 1px 0 #ffffff;
+
+    --text-primary: #15171b;
+    --text-secondary: #4e535e;
+    --text-muted: #7d8390;
+
+    --accent: #ea633a;
+    --accent-2: #d64c24;
+    --accent-soft: rgba(234, 99, 58, 0.13);
+    --accent-text: #ffffff;
+    --warm: #de851c;
+    --warm-soft: rgba(222, 133, 28, 0.14);
+    --blue: #4674e6;
+    --blue-soft: rgba(70, 116, 230, 0.13);
+    --track: rgba(22, 23, 26, 0.16);
+    --divider: rgba(22, 23, 26, 0.10);
+    --orb-1: rgba(255, 123, 84, 0.20);
+    --orb-2: rgba(255, 186, 92, 0.20);
+    --orb-3: rgba(116, 168, 255, 0.14);
+    --spotlight: rgba(234, 99, 58, 0.08);
+    --grid-line: rgba(22, 23, 26, 0.04);
+    --switch-off: rgba(22, 23, 26, 0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: radial-gradient(1200px 700px at 80% -10%, var(--orb-1), transparent 65%),
+                radial-gradient(900px 600px at 10% 30%, var(--orb-2), transparent 65%),
+                radial-gradient(800px 600px at 85% 75%, var(--orb-3), transparent 65%),
+                linear-gradient(160deg, var(--bg-canvas) 0%, var(--bg-canvas-2) 100%);
+    transition: background 0.45s ease, color 0.35s ease;
+  }
+
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 25%, #000 35%, transparent 100%);
+  }
+
+  .orb {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: 0; will-change: transform;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .orb-a { width: 480px; height: 480px; background: var(--orb-1); top: -120px; right: -80px; }
+  .orb-b { width: 420px; height: 420px; background: var(--orb-2); bottom: 5%; left: -120px; animation-delay: -6s; }
+  @keyframes drift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(32px, 28px, 0) scale(1.08); }
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 1160px; margin: 0 auto; padding: 0 28px;
+  }
+
+  /* Floating Apple Liquid Glass Navbar */
+  .nav-wrap { position: sticky; top: 16px; z-index: 50; padding: 0 20px; }
+  .navbar {
+    max-width: 1104px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 10px 18px; border-radius: 999px;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    border-top-color: var(--glass-border-top);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    transition: background 0.35s ease, border-color 0.35s ease;
+  }
+
+  .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text-primary); }
+  .brand-name { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; }
+  .brand-tag {
+    font-size: 11px; padding: 2px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 550;
+  }
+
+  .nav-links { display: flex; align-items: center; gap: 4px; }
+  .nav-links a {
+    text-decoration: none; color: var(--text-secondary);
+    font-size: 13.5px; font-weight: 500; padding: 7px 14px; border-radius: 999px;
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-links a:hover { color: var(--text-primary); background: var(--track); }
+
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* Crisp Tactile Buttons (High-Contrast in BOTH Day & Night) */
+  .icon-btn {
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg); color: var(--text-primary);
+    height: 36px; padding: 0 14px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.16s ease, background 0.2s, border-color 0.2s;
+  }
+  .icon-btn:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); transform: translateY(-1px); }
+  .icon-btn:active { transform: scale(0.97); }
+
+  .primary-btn {
+    border: 1px solid rgba(255, 255, 255, 0.30);
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: var(--accent-text);
+    height: 46px; padding: 0 24px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14.5px; font-weight: 600; font-family: inherit; text-decoration: none; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(234, 99, 58, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .primary-btn:hover {
+    transform: translateY(-2px); filter: brightness(1.06);
+    box-shadow: 0 14px 34px rgba(234, 99, 58, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .primary-btn:active { transform: translateY(0) scale(0.98); }
+
+  .secondary-btn {
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg); color: var(--text-primary);
+    height: 46px; padding: 0 22px; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 14.5px; font-weight: 550; font-family: inherit; text-decoration: none; cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .secondary-btn:hover {
+    background: var(--btn-hover); border-color: var(--btn-border-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  .secondary-btn:active { transform: translateY(0) scale(0.98); }
+
+  /* Glass Surface Utility */
+  .glass-card {
+    position: relative; overflow: hidden;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-top-color: var(--glass-border-top);
+    border-radius: 26px; box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(28px) saturate(165%);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background 0.35s ease;
+  }
+  .glass-card::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, -20%), var(--spotlight), transparent 65%);
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+  .glass-card:hover::before { opacity: 1; }
+  .glass-card.lift:hover { transform: translateY(-4px); }
+
+  /* HERO */
+  .hero {
+    padding: 58px 0 64px;
+    display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 50px; align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    border-top-color: var(--glass-border-top);
+    font-size: 12.5px; color: var(--text-secondary); margin-bottom: 22px;
+    backdrop-filter: blur(16px);
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+
+  .hero h1 {
+    font-size: clamp(38px, 5vw, 58px); line-height: 1.12;
+    font-weight: 700; letter-spacing: -0.035em; margin-bottom: 20px;
+  }
+  .hero h1 .grad {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--warm) 65%, #f5b762 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-desc { font-size: 16.5px; line-height: 1.72; color: var(--text-secondary); max-width: 540px; margin-bottom: 30px; }
+  .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+
+  .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 540px; }
+  .mini-stat { padding: 13px 14px; border-radius: 18px; background: var(--glass-soft); border: 1px solid var(--glass-border); }
+  .mini-stat .val { font-size: 19px; font-weight: 650; font-family: var(--font-mono); letter-spacing: -0.03em; color: var(--text-primary); }
+  .mini-stat .val.warm { color: var(--accent); }
+  .mini-stat .lbl { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Interactive Hero Tray Flyout Mockup */
+  .flyout-stage { position: relative; display: flex; justify-content: center; }
+  .flyout-aura {
+    position: absolute; inset: -20px; border-radius: 40px;
+    background: radial-gradient(circle at 50% 45%, var(--orb-1), transparent 70%);
+    filter: blur(36px); opacity: 0.7; pointer-events: none;
+  }
+  .flyout-shell {
+    position: relative; width: 100%; max-width: 392px;
+    border-radius: 26px; padding: 18px;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border); border-top-color: var(--glass-border-top);
+    box-shadow: var(--glass-shadow); backdrop-filter: blur(32px) saturate(180%);
+    transition: filter 0.25s ease;
+  }
+  .flyout-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .flyout-title-row { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; }
+  .status-pill {
+    font-size: 10.5px; font-weight: 500; padding: 2px 9px;
+    border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  }
+  .flyout-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; padding-left: 16px; }
+
+  .f-card { background: var(--glass-soft); border: 1px solid var(--glass-border); border-radius: 18px; padding: 14px; margin-bottom: 10px; }
+  .f-card:last-child { margin-bottom: 0; }
+  .f-timer-grid { display: grid; grid-template-columns: 78px 1fr; gap: 15px; align-items: center; }
+  .ring-wrap { position: relative; width: 78px; height: 78px; }
+  .ring-wrap svg { width: 78px; height: 78px; transform: rotate(-90deg); }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-time { font-size: 15.5px; font-weight: 650; font-family: var(--font-mono); letter-spacing: -0.02em; }
+  .ring-sub { font-size: 9.5px; color: var(--text-muted); }
+
+  .f-btn-row { display: grid; grid-template-columns: 1fr 66px; gap: 8px; margin-top: 10px; }
+  .f-btn-primary {
+    border: 1px solid rgba(255,255,255,0.28);
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: var(--accent-text); border-radius: 12px; padding: 7px 10px;
+    font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+    transition: filter 0.18s, transform 0.15s;
+  }
+  .f-btn-primary:hover { filter: brightness(1.07); }
+  .f-btn-primary:active { transform: scale(0.97); }
+  .f-btn-subtle {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text-primary);
+    border-radius: 12px; padding: 7px 8px; font-size: 12px; font-weight: 500;
+    font-family: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
+    transition: background 0.18s, border-color 0.18s;
+  }
+  .f-btn-subtle:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+
+  .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 7px; }
+  .slider-head-left { display: flex; align-items: center; gap: 7px; }
+  .nl-toggle {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--warm);
+    font-size: 10.5px; font-weight: 550; padding: 2px 9px; border-radius: 999px;
+    cursor: pointer; font-family: inherit; transition: background 0.18s, color 0.18s, border-color 0.18s;
+  }
+  .nl-toggle.off { color: var(--text-muted); }
+  .nl-toggle:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+
+  input[type="range"].fs-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px;
+    background: var(--track); outline: none; cursor: pointer; margin-bottom: 12px;
+  }
+  input[type="range"].fs-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #ffffff; border: 2.5px solid var(--thumb-color, var(--accent));
+    box-shadow: 0 2px 8px rgba(0,0,0,0.32); transition: transform 0.14s ease;
+  }
+  input[type="range"].fs-slider::-webkit-slider-thumb:hover { transform: scale(1.16); }
+
+  .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+  .preset-chip {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text-primary);
+    border-radius: 11px; padding: 6px 0; font-size: 11.5px; font-weight: 500;
+    font-family: inherit; cursor: pointer; transition: background 0.18s, border-color 0.18s, color 0.18s;
+  }
+  .preset-chip:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+  .preset-chip.active {
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    border-color: var(--accent); color: var(--accent-text); font-weight: 600;
+  }
+
+  .f-metrics { display: grid; grid-template-columns: 1fr 1px 1fr 1px 1fr; align-items: center; text-align: center; padding: 2px 0; }
+  .f-metrics .div { height: 28px; background: var(--divider); }
+  .f-metrics .m-lbl { font-size: 10.5px; color: var(--text-muted); }
+  .f-metrics .m-val { font-size: 15.5px; font-weight: 600; margin-top: 3px; font-family: var(--font-mono); }
+  .f-metrics .m-val.accent { color: var(--accent); }
+
+  .flyout-badge-hint {
+    position: absolute; bottom: -14px; right: 18px; font-size: 11px;
+    padding: 4px 12px; border-radius: 999px;
+    background: var(--glass-bg-strong); border: 1px solid var(--btn-border);
+    color: var(--text-secondary); box-shadow: 0 8px 20px rgba(0,0,0,0.18); backdrop-filter: blur(16px);
+  }
+
+  /* Section Headings */
+  section { padding: 64px 0; }
+  .section-head { text-align: center; max-width: 680px; margin: 0 auto 42px; }
+  .section-kicker {
+    display: inline-block; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+  }
+  .section-head h2 {
+    font-size: clamp(28px, 3.6vw, 40px); font-weight: 700;
+    letter-spacing: -0.03em; line-height: 1.18; margin-bottom: 14px;
+  }
+  .section-head p { font-size: 15.5px; line-height: 1.7; color: var(--text-secondary); }
+
+  /* =====================================================================
+     1:1 PURE HTML/CSS INTERACTIVE FARSIGHT MAIN WINDOW SHOWCASE
+  ===================================================================== */
+  .demo-stage-wrap {
+    max-width: 940px;
+    margin: 0 auto;
+  }
+
+  /* 1:1 Live Top Reminder Pill Showcase (matches ReminderPillWindow.xaml) */
+  .pill-showcase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 26px;
+  }
+  .reminder-pill-live {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, #1e222b 0%, #161920 100%);
+    border: 1.2px solid #454d62;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    transition: background 0.35s ease, border-color 0.35s ease, transform 0.2s ease;
+    max-width: 100%;
+  }
+  [data-theme="light"] .reminder-pill-live {
+    background: linear-gradient(180deg, #ffffff 0%, #f6f3ee 100%);
+    border-color: #cec8be;
+    box-shadow: 0 14px 36px rgba(24, 20, 14, 0.14), inset 0 1px 0 #ffffff;
+  }
+  .reminder-pill-live:hover { transform: translateY(-1px); }
+  .pill-ring-svg {
+    position: absolute;
+    inset: -1.5px;
+    width: calc(100% + 3px);
+    height: calc(100% + 3px);
+    pointer-events: none;
+    overflow: visible;
+  }
+  .pill-ring-svg rect {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pill-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    flex-shrink: 0;
+  }
+  .pill-copy { min-width: 222px; margin-right: 4px; }
+  .pill-copy .p-t { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+  .pill-copy .p-s { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .pill-count-badge {
+    min-width: 40px;
+    padding: 4px 9px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    text-align: center;
+  }
+  .pill-action-btn {
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--text-primary);
+    padding: 6px 11px;
+    border-radius: 11px;
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    transition: background 0.16s, border-color 0.16s;
+  }
+  .pill-action-btn:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+  .pill-caption {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .pill-caption button {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .app-window {
+    display: grid;
+    grid-template-columns: 202px 1fr;
+    min-height: 626px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--app-win-bg);
+    box-shadow: var(--app-win-shadow);
+    transition: background 0.35s ease, box-shadow 0.35s ease;
+    position: relative;
+  }
+  .app-window::before {
+    content: "";
+    position: absolute;
+    width: 440px; height: 440px;
+    right: -130px; top: -170px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 123, 84, 0.20) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .app-window::after {
+    content: "";
+    position: absolute;
+    width: 400px; height: 400px;
+    left: 90px; bottom: -190px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 178, 77, 0.16) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Sidebar */
+  .app-sidebar {
+    background: var(--app-sidebar-bg);
+    border-right: 1px solid var(--divider);
+    padding: 20px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: background 0.35s ease;
+  }
+  .app-sb-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 2px 6px 18px;
+  }
+  .app-sb-brand .t1 { font-size: 14.5px; font-weight: 650; letter-spacing: -0.01em; }
+  .app-sb-brand .t2 { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+
+  .app-nav { display: flex; flex-direction: column; gap: 4px; }
+  .app-nav-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 10px 12px;
+    border-radius: 12px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 500; font-family: inherit;
+    cursor: pointer; text-align: left;
+    transition: background 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s;
+  }
+  .app-nav-btn:hover { background: var(--track); color: var(--text-primary); }
+  .app-nav-btn.active {
+    background: var(--app-nav-active);
+    color: var(--text-primary);
+    border-color: var(--glass-border);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    font-weight: 600;
+  }
+  .app-nav-btn.active svg { color: var(--accent); }
+
+  .app-sb-monitor {
+    padding: 11px 12px;
+    border-radius: 13px;
+    background: var(--app-card-bg);
+    border: 1px solid var(--glass-border);
+  }
+  .app-sb-monitor .m-top { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
+  .app-sb-monitor .m-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .app-sb-monitor .m-sub { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-top: 4px; padding-left: 14px; }
+
+  /* Main Panel */
+  .app-main {
+    padding: 16px 22px 14px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  .app-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .app-header h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .app-header p { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+  .app-win-ctrls {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .app-theme-chip {
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg); color: var(--text-primary);
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 550; font-family: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: var(--btn-shadow);
+    transition: background 0.18s, border-color 0.18s;
+  }
+  .app-theme-chip:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+  .win-glyph {
+    width: 26px; height: 26px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 13px; user-select: none;
+  }
+
+  .app-panel { display: none; flex: 1; flex-direction: column; gap: 10px; animation: panelIn 0.2s ease; }
+  .app-panel.active { display: flex; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .app-card {
+    background: var(--app-card-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    padding: 14px 16px;
+    transition: background 0.35s ease, border-color 0.35s ease;
+  }
+  .app-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .app-card-title { font-size: 13.5px; font-weight: 600; }
+  .app-card-sub { font-size: 11px; color: var(--text-muted); }
+
+  /* Tab 0: Overview (1:1 4-KPI + Chart + Full-Width Category Bar) */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+  .kpi-card {
+    background: var(--app-card-bg); border: 1px solid var(--glass-border);
+    border-radius: 16px; padding: 10px 12px; min-height: 88px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .kpi-card.hero-kpi {
+    background: linear-gradient(135deg, #33231e 0%, #221816 100%);
+    border-color: rgba(255, 160, 122, 0.24);
+  }
+  [data-theme="light"] .kpi-card.hero-kpi {
+    background: linear-gradient(135deg, #1e2026 0%, #14161a 100%);
+    border-color: rgba(22, 23, 26, 0.20);
+  }
+  .kpi-card.hero-kpi .k-lbl { color: #dabbb0; }
+  [data-theme="light"] .kpi-card.hero-kpi .k-lbl { color: #a6acb8; }
+  .kpi-card.hero-kpi .k-val { color: #ffffff; font-size: 16px; white-space: nowrap; }
+  .kpi-card.hero-kpi .k-hint { color: #dabbb0; }
+  [data-theme="light"] .kpi-card.hero-kpi .k-hint { color: #a6acb8; }
+  .kpi-card .k-lbl { font-size: 11px; color: var(--text-secondary); }
+  .kpi-card .k-val { font-size: 20px; font-weight: 550; font-family: var(--font-mono); margin-top: 4px; letter-spacing: -0.02em; }
+  .kpi-card .k-val.accent { color: var(--accent); }
+  .kpi-card .k-val.warm { color: var(--warm); }
+  .kpi-card .k-hint { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .ov-controls { display: flex; align-items: center; gap: 8px; }
+  .date-stepper {
+    display: inline-flex; align-items: center; justify-content: space-between;
+    width: 124px; height: 28px; padding: 2px 4px; border-radius: 9px;
+    background: var(--app-card-inner); border: 1px solid var(--btn-border);
+  }
+  .date-stepper button {
+    border: none; background: transparent; color: var(--text-secondary);
+    height: 22px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .date-stepper .step-arrow { width: 22px; font-size: 14px; }
+  .date-stepper .step-center { flex: 1; font-size: 11px; font-weight: 550; color: var(--text-primary); }
+  .date-stepper button:hover { background: var(--track); color: var(--text-primary); }
+
+  .cat-stacked-bar {
+    height: 10px; border-radius: 5px; overflow: hidden;
+    background: var(--track); display: flex; margin: 2px 0 9px;
+  }
+  .cat-seg { height: 100%; }
+  .cat-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 11.5px; color: var(--text-secondary); }
+  .cat-legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+  .cat-legend-row i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  /* Tab 1: Exact WPF Top Strip & 5-Column Schedule Table */
+  .display-top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  }
+  .inline-toggles { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .inline-toggle-item { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
+  .sched-header {
+    display: grid; grid-template-columns: 78px 94px 118px 118px 1fr;
+    gap: 8px; padding: 0 8px 6px; font-size: 11px; color: var(--text-muted);
+  }
+  .sched-header span:nth-child(2), .sched-header span:nth-child(3), .sched-header span:nth-child(4) { text-align: center; }
+  .sched-table { display: flex; flex-direction: column; gap: 6px; }
+  .sched-row {
+    display: grid; grid-template-columns: 78px 94px 118px 118px 1fr;
+    align-items: center; gap: 8px;
+    padding: 4px 8px; font-size: 12px;
+  }
+  .sched-row .sr-stage { font-size: 12px; color: var(--text-primary); }
+  .sr-cell-pill {
+    height: 29px; border-radius: 9px;
+    background: var(--app-card-inner); border: 1px solid var(--glass-border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text-primary);
+    cursor: pointer; transition: border-color 0.16s, background 0.16s;
+  }
+  .sr-cell-pill:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .sr-cell-pill.b-val { color: var(--accent); }
+  .sr-cell-pill.k-val { color: var(--warm); }
+  .sr-feel { font-size: 11.5px; color: var(--text-secondary); padding-left: 8px; }
+  .sched-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--divider);
+  }
+  .mini-pill-btn {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text-primary);
+    padding: 5px 11px; border-radius: 10px; font-size: 11.5px; font-family: inherit; cursor: pointer;
+    box-shadow: var(--btn-shadow);
+  }
+  .mini-pill-btn.primary {
+    border-color: rgba(255,255,255,0.28);
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    color: var(--accent-text); font-weight: 600;
+  }
+
+  .ov-chart-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--text-muted); margin-bottom: 10px;
+  }
+  .ov-legend { display: flex; align-items: center; gap: 12px; }
+  .ov-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .ov-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .ov-bars-stage {
+    position: relative;
+    height: 158px;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding: 12px 4px 2px;
+  }
+  .ov-bar-col {
+    flex: 1; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+    position: relative;
+  }
+  .ov-bar-col.clickable { cursor: pointer; }
+  .ov-bar-track {
+    width: 100%; max-width: 16px; flex: 1;
+    border-radius: 999px; background: var(--track);
+    display: flex; align-items: flex-end; overflow: hidden;
+    transition: transform 0.16s ease;
+  }
+  .ov-bar-col.week-mode .ov-bar-track { max-width: 34px; border-radius: 10px; }
+  .ov-bar-col:hover .ov-bar-track { transform: scaleY(1.03); }
+  .ov-bar-fill {
+    width: 100%; border-radius: inherit;
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%);
+    transition: height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ov-bar-fill.late { background: linear-gradient(180deg, var(--warm) 0%, #e58e26 100%); }
+  .ov-bar-lbl { font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); height: 14px; line-height: 14px; }
+  .ov-tooltip {
+    position: absolute; top: 0; left: 50%; transform: translate(-50%, -6px);
+    padding: 4px 9px; border-radius: 8px; font-size: 11px; font-family: var(--font-mono);
+    background: var(--glass-bg-strong); color: var(--text-primary);
+    border: 1px solid var(--btn-border); white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+    pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 5;
+  }
+  .ov-bar-col:hover .ov-tooltip { opacity: 1; }
+
+  .ov-bottom-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; }
+  .scene-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; margin-top: 8px; }
+  .scene-row .s-name { width: 64px; color: var(--text-secondary); }
+  .scene-row .s-track { flex: 1; height: 7px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .scene-row .s-fill { height: 100%; border-radius: 999px; }
+  .scene-row .s-pct { width: 34px; text-align: right; font-family: var(--font-mono); color: var(--text-muted); }
+
+  /* Tab 1: Display & Schedule */
+  .toggle-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mini-toggle-card {
+    background: var(--app-card-bg); border: 1px solid var(--glass-border);
+    border-radius: 14px; padding: 11px 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .mini-toggle-card .mt-t { font-size: 12px; font-weight: 600; }
+  .mini-toggle-card .mt-s { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Apple/Fluent Switch */
+  .fs-switch {
+    position: relative; width: 38px; height: 22px; border-radius: 999px;
+    border: none; background: var(--switch-off); cursor: pointer; flex-shrink: 0;
+    transition: background 0.2s ease;
+  }
+  .fs-switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fs-switch.on { background: var(--accent); }
+  .fs-switch.on::after { transform: translateX(16px); }
+
+  /* Tab 2: Rhythm & Long Break (tightened to match exact 626px WPF window height) */
+  .rhythm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rhythm-tile {
+    padding: 7px 11px; border-radius: 11px;
+    background: var(--app-card-inner); border: 1px solid var(--glass-border);
+  }
+  .rhythm-tile .rt-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+  .rhythm-tile .rt-val { font-family: var(--font-mono); font-weight: 600; }
+
+  .setting-list { display: flex; flex-direction: column; }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--divider);
+  }
+  .setting-row:last-child { border-bottom: none; padding-bottom: 1px; }
+  .setting-row:first-child { padding-top: 1px; }
+  .setting-row .st-t { font-size: 12px; font-weight: 550; }
+  .setting-row .st-s { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+  .setting-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .cycle-pill {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text-primary);
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 550;
+    font-family: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
+    transition: background 0.16s, border-color 0.16s;
+  }
+  .cycle-pill:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+
+  .app-panel-footer {
+    margin-top: auto; padding-top: 4px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: var(--text-muted);
+  }
+  .autosave-badge {
+    color: var(--accent); font-weight: 550; transition: opacity 0.25s;
+  }
+
+  /* Tab 3: App Rules */
+  .rule-head-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+  .rule-link-btn {
+    border: none; background: transparent; color: var(--text-muted);
+    font-size: 11.5px; font-family: inherit; cursor: pointer; padding: 4px 6px;
+  }
+  .rule-link-btn:hover { color: var(--text-primary); }
+  .rule-add-btn {
+    border: 1px solid var(--btn-border); background: var(--btn-bg); color: var(--text-primary);
+    padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 550;
+    font-family: inherit; cursor: pointer; box-shadow: var(--btn-shadow);
+    transition: background 0.16s, border-color 0.16s;
+  }
+  .rule-add-btn:hover { background: var(--btn-hover); border-color: var(--btn-border-hover); }
+
+  .tag-wrap {
+    display: flex; flex-wrap: wrap; gap: 7px;
+    padding: 10px; border-radius: 12px;
+    background: var(--app-card-inner); border: 1px solid var(--glass-border);
+    min-height: 82px; align-content: flex-start;
+  }
+  .rule-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--app-chip-bg); border: 1px solid var(--glass-border);
+    font-size: 11.5px; color: var(--text-primary);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .rule-tag:hover { background: var(--app-chip-hover); border-color: var(--btn-border-hover); }
+  .rule-tag button {
+    border: none; background: transparent; color: var(--text-muted);
+    font-size: 13px; line-height: 1; cursor: pointer; padding: 0 2px;
+  }
+  .rule-tag button:hover { color: var(--accent); }
+
+  /* Inline App Picker Popover */
+  .picker-popover {
+    position: absolute; top: 34px; right: 0; width: 256px; z-index: 25;
+    padding: 12px; border-radius: 15px;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--btn-border);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(22px);
+    display: none;
+  }
+  .picker-popover.open { display: block; animation: panelIn 0.15s ease; }
+  .picker-input {
+    width: 100%; height: 32px; padding: 0 11px; border-radius: 9px;
+    background: var(--app-card-inner); border: 1px solid var(--btn-border);
+    color: var(--text-primary); font-size: 12px; font-family: inherit; outline: none;
+    margin: 8px 0;
+  }
+  .picker-input:focus { border-color: var(--accent); }
+  .picker-list { display: flex; flex-direction: column; gap: 3px; max-height: 148px; overflow-y: auto; }
+  .picker-item {
+    border: none; background: transparent; color: var(--text-primary);
+    padding: 6px 9px; border-radius: 8px; font-size: 12px; font-family: inherit;
+    text-align: left; cursor: pointer; display: flex; justify-content: space-between;
+  }
+  .picker-item:hover { background: var(--accent-soft); color: var(--accent); }
+  .picker-item span:last-child { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.65; }
+
+  /* 3-Point Feature Strip Below Interactive App Window */
+  .gallery-highlights {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    margin-top: 20px;
+  }
+  .gh-item {
+    padding: 15px 16px; border-radius: 18px;
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    border-top-color: var(--glass-border-top);
+    backdrop-filter: blur(18px);
+  }
+  .gh-item .gh-title {
+    font-size: 13.5px; font-weight: 600; margin-bottom: 5px;
+    color: var(--text-primary); display: flex; align-items: center; gap: 7px;
+  }
+  .gh-item .gh-title::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .gh-item .gh-desc { font-size: 12.5px; line-height: 1.62; color: var(--text-secondary); }
+
+  /* Interactive 24h Curve Showcase */
+  .curve-card { padding: 28px 30px; }
+  .curve-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+  .curve-readout { display: flex; flex-wrap: wrap; gap: 10px; }
+  .readout-pill {
+    padding: 8px 14px; border-radius: 14px;
+    background: var(--glass-soft); border: 1px solid var(--glass-border);
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .readout-pill .k { font-size: 11.5px; color: var(--text-muted); }
+  .readout-pill .v { font-size: 16px; font-weight: 650; font-family: var(--font-mono); }
+  .readout-pill .v.c-accent { color: var(--accent); }
+  .readout-pill .v.c-warm { color: var(--warm); }
+
+  .curve-svg-wrap {
+    position: relative; border-radius: 18px;
+    background: var(--glass-soft); border: 1px solid var(--glass-border);
+    padding: 18px 18px 12px; margin-bottom: 18px; overflow: hidden;
+  }
+  .curve-svg-wrap svg { width: 100%; height: 210px; display: block; }
+  .scrubber-row { display: flex; align-items: center; gap: 16px; }
+  .scrubber-label { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+  .curve-nodes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
+  .node-pill {
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--glass-soft); border: 1px solid var(--btn-border);
+    text-align: center; cursor: pointer;
+    transition: border-color 0.2s, transform 0.16s, background 0.2s;
+  }
+  .node-pill:hover, .node-pill.active { border-color: var(--accent); transform: translateY(-2px); background: var(--accent-soft); }
+  .node-pill .n-stage { font-size: 11px; color: var(--text-muted); }
+  .node-pill .n-time { font-size: 14px; font-weight: 650; font-family: var(--font-mono); margin: 3px 0; }
+  .node-pill .n-meta { font-size: 11.5px; color: var(--text-secondary); font-family: var(--font-mono); }
+
+  /* Bento Grid */
+  .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+  .bento-card { padding: 26px; display: flex; flex-direction: column; justify-content: space-between; }
+  .col-7 { grid-column: span 7; }
+  .col-5 { grid-column: span 5; }
+  .col-6 { grid-column: span 6; }
+
+  .card-icon {
+    width: 42px; height: 42px; border-radius: 13px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid var(--glass-border); margin-bottom: 16px;
+  }
+  .card-icon.warm { background: var(--warm-soft); color: var(--warm); }
+  .card-icon.blue { background: var(--blue-soft); color: var(--blue); }
+  .bento-card h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .bento-card p { font-size: 13.8px; line-height: 1.68; color: var(--text-secondary); }
+
+  .compare-box { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cmp-item { padding: 13px 14px; border-radius: 15px; background: var(--glass-soft); border: 1px solid var(--glass-border); }
+  .cmp-item.good { border-color: rgba(234, 99, 58, 0.45); background: var(--accent-soft); }
+  .cmp-tag { font-size: 11px; font-weight: 600; margin-bottom: 6px; display: inline-block; }
+  .cmp-item.bad .cmp-tag { color: var(--text-muted); }
+  .cmp-item.good .cmp-tag { color: var(--accent); }
+  .cmp-item ul { list-style: none; font-size: 12px; color: var(--text-secondary); line-height: 1.7; }
+
+  .tier-stack { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .tier-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: 15px;
+    background: var(--glass-soft); border: 1px solid var(--glass-border);
+  }
+  .tier-row .t-badge { font-size: 11px; font-family: var(--font-mono); padding: 3px 9px; border-radius: 999px; font-weight: 600; }
+  .t-badge.aao { background: var(--accent-soft); color: var(--accent); }
+  .t-badge.osha { background: var(--warm-soft); color: var(--warm); }
+
+  .chip-cloud { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+  .app-chip {
+    font-size: 11.5px; padding: 5px 10px; border-radius: 10px;
+    background: var(--glass-soft); border: 1px solid var(--glass-border);
+    color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;
+  }
+  .app-chip .dot-sm { width: 6px; height: 6px; border-radius: 50%; background: var(--warm); }
+  .app-chip.dnd .dot-sm { background: var(--blue); }
+
+  .seg-pill {
+    display: inline-flex; padding: 2px; border-radius: 10px;
+    background: var(--track); border: 1px solid var(--btn-border);
+  }
+  .seg-pill button {
+    border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11px; font-weight: 550; padding: 4px 11px; border-radius: 8px;
+    cursor: pointer; font-family: inherit; transition: background 0.18s, color 0.18s;
+  }
+  .seg-pill button.active {
+    background: var(--glass-bg-strong); color: var(--text-primary);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+  }
+
+  .perf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
+  .perf-tile { padding: 13px 14px; border-radius: 15px; background: var(--glass-soft); border: 1px solid var(--glass-border); }
+  .perf-tile .p-num { font-size: 22px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -0.03em; color: var(--accent); }
+  .perf-tile .p-lbl { font-size: 11.5px; color: var(--text-secondary); margin-top: 3px; }
+
+  /* Architecture Banner */
+  .arch-banner { padding: 36px 34px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 32px; align-items: center; }
+  .code-snippet {
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.75;
+    padding: 18px 20px; border-radius: 18px;
+    background: #12151c; color: #dbe2ef;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22); overflow-x: auto;
+  }
+  .code-snippet .c-k { color: #ff8d6b; }
+  .code-snippet .c-v { color: #ffb24d; }
+  .code-snippet .c-c { color: #7e8ba3; }
+
+  /* Break Overlay Live Modal Demo */
+  .break-modal {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(15, 14, 12, 0.88); backdrop-filter: blur(22px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .break-modal.open { opacity: 1; pointer-events: auto; }
+  .break-card {
+    width: 92%; max-width: 440px; padding: 40px 34px;
+    border-radius: 28px; background: rgba(34, 31, 27, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-align: center; color: #f5f3ee; box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+  }
+  .break-ring { position: relative; width: 156px; height: 156px; margin: 20px auto 22px; }
+  .break-ring svg { width: 156px; height: 156px; transform: rotate(-90deg); }
+  .break-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .break-num strong { font-size: 46px; font-weight: 300; font-family: var(--font-mono); line-height: 1; }
+  .break-num span { font-size: 12px; color: #a8a298; margin-top: 6px; }
+
+  footer { padding: 38px 0 54px; border-top: 1px solid var(--divider); color: var(--text-muted); font-size: 13px; }
+  footer .f-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 960px) {
+    .hero, .arch-banner { grid-template-columns: 1fr; gap: 36px; }
+    .col-7, .col-5, .col-6 { grid-column: span 12; }
+    .nav-links { display: none; }
+    .curve-nodes { grid-template-columns: repeat(2, 1fr); }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .gallery-highlights, .kpi-row, .toggle-strip, .ov-bottom-grid, .rhythm-grid { grid-template-columns: 1fr; }
+    .app-window { grid-template-columns: 1fr; }
+    .app-sidebar { border-right: none; border-bottom: 1px solid var(--divider); }
+    .app-nav { flex-direction: row; flex-wrap: wrap; }
+    .sched-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+
+  <!-- Floating Apple Liquid Glass Navigation -->
+  <div class="nav-wrap">
+    <nav class="navbar">
+      <a href="#" class="brand">
+        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="fsBg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF5EB"/><stop offset="52%" stop-color="#FFE0C4"/><stop offset="100%" stop-color="#F7B386"/>
+            </linearGradient>
+            <radialGradient id="fsSun" cx="0.5" cy="0.48" r="0.48">
+              <stop offset="0%" stop-color="#FFF0C2"/><stop offset="55%" stop-color="#FF9A5A"/><stop offset="100%" stop-color="#EA5E36"/>
+            </radialGradient>
+            <linearGradient id="fsGlass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#fsBg)" stroke="rgba(255,255,255,0.75)" stroke-width="1.5"/>
+          <circle cx="32" cy="31" r="15" fill="url(#fsSun)"/>
+          <path d="M10 42 C20 35, 44 35, 54 42 L54 46 C54 53, 49 58, 42 58 L22 58 C15 58, 10 53, 10 46 Z" fill="rgba(255,255,255,0.45)"/>
+          <rect x="6" y="6" width="52" height="24" rx="13" fill="url(#fsGlass)"/>
+        </svg>
+        <span class="brand-name">FarSight</span>
+        <span class="brand-tag">Win11 原生</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#showcase">交互体验</a>
+        <a href="#curve">24h 曲线</a>
+        <a href="#features">核心特性</a>
+        <a href="#architecture">本地隐私</a>
+      </div>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="chimeNavBtn" title="试听远眺结束柔音">
+          <span>♪</span><span>试听柔音</span>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" title="切换日间 / 夜间液态玻璃主题">
+          <span id="themeIcon">☀</span><span id="themeLabel">日间</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">
+          <span class="dot"></span>
+          <span>专为高频盯屏开发者打造 · 仅 0.77 MB 单文件便携运行</span>
+        </div>
+        <h1>
+          远眺一瞬，<br />
+          <span class="grad">温柔守护你的视界</span>
+        </h1>
+        <p class="hero-desc">
+          告别发灰卡顿的传统遮罩与臃肿常驻软件。FarSight 结合 <strong>AAO 20-20-20 微远眺</strong> 与 <strong>OSHA 每小时离屏长休</strong> 双层节律，硬件直控外接屏 DDC/CI 背光与 Windows 11 原生夜间模式，零鼠标延迟、100% 本地隐私。
+        </p>
+
+        <div class="hero-cta">
+          <button class="primary-btn" id="tryBreakBtn">
+            <span>体验 20s 远眺与柔音</span>
+            <span>→</span>
+          </button>
+          <a href="#showcase" class="secondary-btn">互动体验 4 大主界面</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="mini-stat"><div class="val warm">0.77 MB</div><div class="lbl">单文件零依赖</div></div>
+          <div class="mini-stat"><div class="val">0.0 ms</div><div class="lbl">后台静默 CPU</div></div>
+          <div class="mini-stat"><div class="val">2 ms</div><div class="lbl">预热托盘瞬开</div></div>
+          <div class="mini-stat"><div class="val">0%</div><div class="lbl">鼠标 MPO 干扰</div></div>
+        </div>
+      </div>
+
+      <!-- Interactive Live Tray Flyout Emulator -->
+      <div class="flyout-stage">
+        <div class="flyout-aura"></div>
+        <div class="flyout-shell" id="flyoutMock">
+          <div class="flyout-top">
+            <div>
+              <div class="flyout-title-row">
+                <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
+                <span>FarSight 远眺助手</span>
+                <span class="status-pill" id="mockBadge">护眼中</span>
+              </div>
+              <div class="flyout-sub">Dell S2725QS(HDMI2) · DDC/CI 硬件调光</div>
+            </div>
+            <button class="f-btn-subtle" id="mockThemeQuick" style="padding:5px 10px;border-radius:999px;" title="切换主题">☀</button>
+          </div>
+
+          <div class="f-card">
+            <div class="f-timer-grid">
+              <div class="ring-wrap">
+                <svg viewBox="0 0 78 78">
+                  <circle cx="39" cy="39" r="34.5" stroke="var(--track)" stroke-width="5.5" fill="none"/>
+                  <circle id="mockArc" cx="39" cy="39" r="34.5" stroke="var(--accent)" stroke-width="5.5" fill="none"
+                          stroke-linecap="round" stroke-dasharray="216.77" stroke-dashoffset="162"/>
+                </svg>
+                <div class="ring-center">
+                  <div class="ring-time" id="mockTimer">15:18</div>
+                  <div class="ring-sub">下次远眺</div>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:550;">本轮已连续用眼 4 分钟</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">20-20-20 · 距离屏长休约 55 分钟</div>
+                <div class="f-btn-row">
+                  <button class="f-btn-primary" id="mockStartBreak">立即远眺 20s</button>
+                  <button class="f-btn-subtle" id="mockPauseBtn">暂停</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="f-card">
+            <div class="slider-head">
+              <span>屏幕硬件亮度（DDC/CI）</span>
+              <strong id="mockBrightText" style="color:var(--text-primary);font-family:var(--font-mono);">52%</strong>
+            </div>
+            <input type="range" min="15" max="100" value="52" id="mockBrightSlider" class="fs-slider" style="--thumb-color: var(--accent);" />
+
+            <div class="slider-head">
+              <div class="slider-head-left">
+                <span>Win11 夜间模式</span>
+                <button class="nl-toggle" id="mockNlToggle">已开启</button>
+              </div>
+              <strong id="mockNlText" style="color:var(--warm);font-family:var(--font-mono);">强度 23% · 5281K</strong>
+            </div>
+            <input type="range" min="0" max="100" value="23" id="mockNlSlider" class="fs-slider" style="--thumb-color: var(--warm);" />
+
+            <div class="preset-grid">
+              <button class="preset-chip active" data-preset="Auto">自动</button>
+              <button class="preset-chip" data-preset="Office">办公</button>
+              <button class="preset-chip" data-preset="Evening">傍晚</button>
+              <button class="preset-chip" data-preset="Night">深夜</button>
+            </div>
+            <div id="mockPresetHint" style="font-size:10.5px;color:var(--text-muted);margin-top:9px;">当前策略：自动 · 夜间平滑护眼</div>
+          </div>
+
+          <div class="f-card">
+            <div class="f-metrics">
+              <div><div class="m-lbl">今日活跃</div><div class="m-val">3h42m</div></div>
+              <div class="div"></div>
+              <div><div class="m-lbl">最长连盯</div><div class="m-val">22m</div></div>
+              <div class="div"></div>
+              <div><div class="m-lbl">有效休息</div><div class="m-val accent">9 次</div></div>
+            </div>
+          </div>
+
+          <div class="flyout-badge-hint">✦ 可直接拖动滑块 / 点按钮体验</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1:1 PURE HTML/CSS LIVE INTERACTIVE MAIN APPLICATION WINDOW -->
+    <section id="showcase">
+      <div class="section-head">
+        <span class="section-kicker">1:1 纯代码可交互主界面</span>
+        <h2>四大主界面，一屏尽览零滚动条</h2>
+        <p>无需静态图片——下方是 FarSight 主控窗口的实时交互版本。点左侧 4 个导航栏自由切换，支持切日/周柱状图、拖动曲线与节律滑块、试听柔音、增删应用标签，一键联动日/夜模式。</p>
+      </div>
+
+      <div class="demo-stage-wrap">
+        <!-- 1:1 Live Floating Top Reminder Pill with Smooth Perimeter Countdown Ring -->
+        <div class="pill-showcase">
+          <div class="reminder-pill-live" id="liveReminderPill">
+            <svg class="pill-ring-svg" aria-hidden="true">
+              <rect id="livePillRingRect" x="1.2" y="1.2" rx="26" ry="26"/>
+            </svg>
+            <span class="pill-dot"></span>
+            <div class="pill-copy">
+              <div class="p-t">已连续用眼 20 分钟 · 远眺 20 秒</div>
+              <div class="p-s" id="livePillSub">10 秒后自动进入全屏远眺（悬停暂停）</div>
+            </div>
+            <span class="pill-count-badge" id="livePillBadge">10s</span>
+            <button class="pill-action-btn" id="livePillSnooze">延后 4m</button>
+            <button class="pill-action-btn" id="livePillSkip">跳过</button>
+          </div>
+          <div class="pill-caption">
+            <span id="livePillHint">✦ 20:00 整秒顶部弹出 · 绕胶囊一圈倒计时环 · 鼠标悬停自动暂停防误触</span>
+            <button id="livePillReplayFull">点此演练归零自动进全屏 →</button>
+          </div>
+        </div>
+
+        <div class="app-window" id="appWindow">
+          <!-- Left Navigation Sidebar -->
+          <aside class="app-sidebar">
+            <div>
+              <div class="app-sb-brand">
+                <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#fsBg)" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+                  <circle cx="32" cy="31" r="15" fill="url(#fsSun)"/>
+                  <path d="M10 42 C20 35, 44 35, 54 42 L54 46 C54 53, 49 58, 42 58 L22 58 C15 58, 10 53, 10 46 Z" fill="rgba(255,255,255,0.45)"/>
+                  <rect x="6" y="6" width="52" height="24" rx="13" fill="url(#fsGlass)"/>
+                </svg>
+                <div>
+                  <div class="t1">FarSight</div>
+                  <div class="t2">轻暖远眺护眼助手</div>
+                </div>
+              </div>
+
+              <div class="app-nav" id="appNav">
+                <button class="app-nav-btn active" data-tab="0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V14M12 20V8M19 20V4"/></svg>
+                  <span>用眼概览</span>
+                </button>
+                <button class="app-nav-btn" data-tab="1">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                  <span>亮度与色温</span>
+                </button>
+                <button class="app-nav-btn" data-tab="2">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span>护眼节律</span>
+                </button>
+                <button class="app-nav-btn" data-tab="3">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                  <span>应用规则</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="app-sb-monitor">
+              <div class="m-top"><span class="m-dot"></span><span>Dell S2725QS</span></div>
+              <div class="m-sub" id="sbMonitorText">52% · 夜间强度 23%</div>
+            </div>
+          </aside>
+
+          <!-- Right Dynamic Workspace -->
+          <div class="app-main">
+            <div class="app-header">
+              <div>
+                <h3 id="appHeaderTitle">用眼概览</h3>
+                <p id="appHeaderSub">每日盯屏节奏、连续专注时长与休息达成率</p>
+              </div>
+              <div class="app-win-ctrls">
+                <span class="win-glyph">—</span>
+                <span class="win-glyph">✕</span>
+              </div>
+            </div>
+
+            <!-- TAB 0: 用眼概览 (1:1 exact WPF layout: 4 KPI + Chart + Full-Width Category Bar) -->
+            <div class="app-panel active" data-panel="0">
+              <div class="kpi-row">
+                <div class="kpi-card">
+                  <div class="k-lbl" id="ovKpiLbl1">今日活跃盯屏</div>
+                  <div class="k-val" id="ovKpiVal1">3h 42m</div>
+                  <div class="k-hint" id="ovKpiHint1">时段：09:10 - 22:45</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="k-lbl" id="ovKpiLbl2">今日最长连盯</div>
+                  <div class="k-val warm" id="ovKpiVal2">22 分钟</div>
+                  <div class="k-hint" id="ovKpiHint2">窗口：14:12-14:34</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="k-lbl">20-20-20 有效休息</div>
+                  <div class="k-val accent" id="ovKpiVal3">9 次</div>
+                  <div class="k-hint" id="ovKpiHint3">远眺 6 · 自动休 3</div>
+                </div>
+                <div class="kpi-card hero-kpi">
+                  <div class="k-lbl" id="ovKpiLbl4">当前光学状态</div>
+                  <div class="k-val" id="ovKpiVal4">42% · 强度 32%</div>
+                  <div class="k-hint">夜间高亮：0m</div>
+                </div>
+              </div>
+
+              <div class="app-card" style="flex:1;display:flex;flex-direction:column;">
+                <div class="app-card-head" style="margin-bottom:6px;">
+                  <div>
+                    <span class="app-card-title" id="ovChartTitle">今日每小时盯屏分布</span>
+                    <span class="app-card-sub" style="margin-left:8px;" id="ovChartSub">24 小时粒度 · 自动实时刷新</span>
+                  </div>
+                  <div class="ov-controls">
+                    <div class="date-stepper" id="ovDateStepper">
+                      <button class="step-arrow" id="ovPrevDay" title="前一天">‹</button>
+                      <button class="step-center" id="ovDayBtn" title="点击快速回到今天">今天</button>
+                      <button class="step-arrow" id="ovNextDay" title="后一天">›</button>
+                    </div>
+                    <div class="seg-pill" id="ovScopeSeg">
+                      <button class="active" data-ov-scope="day">日</button>
+                      <button data-ov-scope="week">周</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ov-chart-meta">
+                  <div class="ov-legend" id="ovLegend">
+                    <span><i style="background:var(--accent);"></i>常规时段</span>
+                    <span><i style="background:var(--warm);"></i>深夜 (≥22:00)</span>
+                  </div>
+                  <span id="ovPeakText" style="font-family:var(--font-mono);">峰值：44m / 小时</span>
+                </div>
+
+                <div class="ov-bars-stage" id="ovBarsStage" style="flex:1;min-height:175px;"></div>
+              </div>
+
+              <!-- Full-Width Segmented Category Card (Exact 1:1 match to DashboardWindow.xaml) -->
+              <div class="app-card" style="padding:12px 16px;">
+                <div class="app-card-head" style="margin-bottom:6px;">
+                  <span class="app-card-title" id="ovCatTitle">今日用眼场景分布</span>
+                  <span class="app-card-sub">仅进程粗分类 · 零窗口标题采集</span>
+                </div>
+                <div class="cat-stacked-bar">
+                  <div class="cat-seg" style="width:62%;background:var(--accent);"></div>
+                  <div class="cat-seg" style="width:24%;background:var(--warm);"></div>
+                  <div class="cat-seg" style="width:14%;background:var(--blue);"></div>
+                </div>
+                <div class="cat-legend-row">
+                  <span><i style="background:var(--accent);"></i>编码开发 62% · 2h18m</span>
+                  <span><i style="background:var(--warm);"></i>浏览文档 24% · 53m</span>
+                  <span><i style="background:var(--blue);"></i>会议沟通 14% · 31m</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 1: 亮度与色温 (1:1 exact WPF layout: Monitor+3 Toggles / Curve / 5-Col Table+Actions) -->
+            <div class="app-panel" data-panel="1">
+              <div class="app-card" style="padding:12px 16px;">
+                <div class="display-top-bar">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span style="font-size:13.5px;font-weight:550;">Dell S2725QS(HDMI2)</span>
+                      <span class="status-pill">DDC/CI 已连接</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">硬件背光 DDC/CI + 直控 Win11 原生夜间模式（零鼠标延迟）</div>
+                  </div>
+                  <div class="inline-toggles">
+                    <span class="inline-toggle-item"><span>自动曲线</span><button class="fs-switch on" data-demo-toggle></button></span>
+                    <span class="inline-toggle-item"><span>联动色温</span><button class="fs-switch on" data-demo-toggle></button></span>
+                    <span class="inline-toggle-item"><span>远眺柔暗</span><button class="fs-switch on" data-demo-toggle></button></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="app-card" style="padding:12px 16px;">
+                <div class="app-card-head" style="margin-bottom:6px;">
+                  <span class="app-card-title">24 小时平滑护眼曲线预览</span>
+                  <div class="ov-legend" style="font-size:11px;color:var(--text-secondary);">
+                    <span><i style="background:var(--accent);"></i>亮度 (%)</span>
+                    <span><i style="background:var(--warm);"></i>色温 (K)</span>
+                    <span><i style="width:2px;height:10px;border-radius:1px;background:var(--text-secondary);"></i>当前时刻</span>
+                  </div>
+                </div>
+                <div style="border-radius:10px;background:var(--app-card-inner);padding:6px 8px;">
+                  <svg id="appMiniCurve" viewBox="0 0 700 112" style="width:100%;height:104px;display:block;">
+                    <g stroke="var(--divider)" stroke-width="1">
+                      <line x1="16" y1="14" x2="684" y2="14"/><line x1="16" y1="52" x2="684" y2="52"/><line x1="16" y1="90" x2="684" y2="90"/>
+                    </g>
+                    <line x1="600" y1="10" x2="600" y2="92" stroke="var(--text-secondary)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                    <path id="appWarmLine" fill="none" stroke="var(--warm)" stroke-width="2.4" stroke-linejoin="round"/>
+                    <path id="appBrightLine" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>
+                    <g fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)" text-anchor="middle">
+                      <text x="16" y="106">00:00</text><text x="183" y="106">06:00</text><text x="350" y="106">12:00</text><text x="517" y="106">18:00</text><text x="684" y="106">24:00</text>
+                    </g>
+                  </svg>
+                </div>
+              </div>
+
+              <div class="app-card" style="padding:12px 16px;flex:1;display:flex;flex-direction:column;">
+                <div class="sched-header">
+                  <span>阶段</span><span>时间 (HH:mm)</span><span>硬件亮度（点击滑动）</span><span>色温（点击滑动）</span><span>色温感观</span>
+                </div>
+                <div class="sched-table" id="appSchedTable"></div>
+                <div class="sched-actions" style="margin-top:auto;">
+                  <span style="font-size:11px;color:var(--text-muted);">提示：点击亮度或色温数字可微调，曲线同步重绘</span>
+                  <div style="display:flex;gap:7px;">
+                    <button class="mini-pill-btn">Win11 夜间模式</button>
+                    <button class="mini-pill-btn" id="resetSchedDemoBtn">恢复推荐曲线</button>
+                    <button class="mini-pill-btn primary" id="applySchedDemoBtn">保存并立即应用</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: 护眼节律 (1:1 exact WPF layout: 2x2 Sliders + 5-Row System Preferences + Footer) -->
+            <div class="app-panel" data-panel="2">
+              <div class="app-card" style="padding:11px 15px;">
+                <div class="app-card-head" style="margin-bottom:7px;">
+                  <span class="app-card-title">20-20-20 护眼节律</span>
+                  <span class="app-card-sub">支持拖动滑块或鼠标滚轮微调</span>
+                </div>
+                <div class="rhythm-grid">
+                  <div class="rhythm-tile" style="padding:8px 11px;">
+                    <div class="rt-head" style="margin-bottom:5px;"><span>工作间隔</span><span class="rt-val" style="color:var(--accent);" id="rtWorkVal">20 分钟</span></div>
+                    <input type="range" min="15" max="45" value="20" class="fs-slider" id="rtWorkSlider" style="margin-bottom:0;--thumb-color:var(--accent);"/>
+                  </div>
+                  <div class="rhythm-tile" style="padding:8px 11px;">
+                    <div class="rt-head" style="margin-bottom:5px;"><span>远眺时长</span><span class="rt-val" style="color:var(--accent);" id="rtBreakVal">20 秒</span></div>
+                    <input type="range" min="15" max="60" value="20" class="fs-slider" id="rtBreakSlider" style="margin-bottom:0;--thumb-color:var(--accent);"/>
+                  </div>
+                  <div class="rhythm-tile" style="padding:8px 11px;">
+                    <div class="rt-head" style="margin-bottom:5px;"><span>推迟时长</span><span class="rt-val" style="color:var(--blue);" id="rtSnoozeVal">5 分钟</span></div>
+                    <input type="range" min="2" max="15" value="5" class="fs-slider" id="rtSnoozeSlider" style="margin-bottom:0;--thumb-color:var(--blue);"/>
+                  </div>
+                  <div class="rhythm-tile" style="padding:8px 11px;">
+                    <div class="rt-head" style="margin-bottom:5px;"><span>空闲自动重置</span><span class="rt-val" style="color:var(--warm);" id="rtIdleVal">60 秒</span></div>
+                    <input type="range" min="30" max="180" step="10" value="60" class="fs-slider" id="rtIdleSlider" style="margin-bottom:0;--thumb-color:var(--warm);"/>
+                  </div>
+                </div>
+                <div style="font-size:10.5px;color:var(--text-muted);margin-top:6px;">提示：Win+L 锁屏满远眺时长会直接重置；未锁屏时需连续键鼠空闲且无视频/会议播放才判定自然休息（纯音乐不干扰休息判定）。</div>
+              </div>
+
+              <div class="app-card" style="padding:11px 15px;">
+                <div class="app-card-head" style="margin-bottom:4px;">
+                  <span class="app-card-title">长休与系统偏好</span>
+                </div>
+                <div class="setting-list">
+                  <div class="setting-row" style="padding:7px 0;">
+                    <div>
+                      <div class="st-t">每小时离屏长休（双层护眼）</div>
+                      <div class="st-s">累计活跃满设定时长后温和提醒起身离屏放松，请勿看手机（离座达标自动重置）</div>
+                    </div>
+                    <div class="setting-right">
+                      <button class="cycle-pill" id="longIntervalBtn">每 60 分</button>
+                      <button class="cycle-pill" id="longDurBtn">休 5 分</button>
+                      <button class="fs-switch on" data-demo-toggle></button>
+                    </div>
+                  </div>
+                  <div class="setting-row" style="padding:7px 0;">
+                    <div>
+                      <div class="st-t">远眺结束单声轻音提示</div>
+                      <div class="st-s">20 秒远眺或离屏长休自然结束时轻响一声柔音，无需盯着屏幕看倒计时</div>
+                    </div>
+                    <div class="setting-right">
+                      <button class="cycle-pill" id="tab2ChimeBtn">试听</button>
+                      <button class="fs-switch on" data-demo-toggle></button>
+                    </div>
+                  </div>
+                  <div class="setting-row" style="padding:7px 0;">
+                    <div>
+                      <div class="st-t">会议与全屏自动免打扰</div>
+                      <div class="st-s">检测到会议应用、全屏演示或全屏看视频时自动静默延后（应用名单在「应用规则」配置）</div>
+                    </div>
+                    <div class="setting-right"><button class="fs-switch on" data-demo-toggle></button></div>
+                  </div>
+                  <div class="setting-row" style="padding:7px 0;">
+                    <div>
+                      <div class="st-t">外观主题</div>
+                      <div class="st-s">默认按昼夜时段自动切换，也可固定为日间或夜间液态玻璃风格</div>
+                    </div>
+                    <div class="setting-right">
+                      <div class="seg-pill" id="tab2ThemeSeg">
+                        <button data-t-opt="auto">自动</button>
+                        <button data-t-opt="light">☀ 日间</button>
+                        <button class="active" data-t-opt="dark">☾ 夜间</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="setting-row" style="padding:7px 0 1px;">
+                    <div>
+                      <div class="st-t">跟随 Windows 开机自启</div>
+                      <div class="st-s">开机后静默常驻右下角托盘，不弹主窗口</div>
+                    </div>
+                    <div class="setting-right"><button class="fs-switch" data-demo-toggle></button></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="app-panel-footer">
+                <span>打开本地日志目录</span>
+                <span class="autosave-badge" id="autosaveBadge">所有规则修改自动生效并保存</span>
+              </div>
+            </div>
+
+            <!-- TAB 3: 应用规则 -->
+            <div class="app-panel" data-panel="3">
+              <div class="app-card">
+                <div class="app-card-head">
+                  <div>
+                    <div class="app-card-title">会议与免打扰应用</div>
+                    <div class="app-card-sub">处于前台或语音会议期间自动静默延后远眺提醒，绝不打断分享与沟通</div>
+                  </div>
+                  <div class="rule-head-actions">
+                    <button class="rule-link-btn" id="resetDndBtn">恢复默认</button>
+                    <button class="rule-add-btn" id="openDndPicker">+ 添加应用</button>
+                    <div class="picker-popover" id="dndPicker">
+                      <div style="font-size:12px;font-weight:600;">添加到「会议与免打扰」</div>
+                      <input type="text" class="picker-input" id="dndSearch" placeholder="搜索运行中应用，或输入回车"/>
+                      <div class="picker-list" id="dndCandidates"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="tag-wrap" id="dndTagWrap"></div>
+              </div>
+
+              <div class="app-card">
+                <div class="app-card-head">
+                  <div>
+                    <div class="app-card-title">忽略背景音频（纯音乐软件）</div>
+                    <div class="app-card-sub">后台播放音乐时不阻止离座自动休息判定（非前台浏览器的背景音频也会自动忽略）</div>
+                  </div>
+                  <div class="rule-head-actions">
+                    <button class="rule-link-btn" id="resetMusicBtn">恢复默认</button>
+                    <button class="rule-add-btn" id="openMusicPicker">+ 添加应用</button>
+                    <div class="picker-popover" id="musicPicker">
+                      <div style="font-size:12px;font-weight:600;">添加到「纯音乐软件」</div>
+                      <input type="text" class="picker-input" id="musicSearch" placeholder="搜索运行中应用，或输入回车"/>
+                      <div class="picker-list" id="musicCandidates"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="tag-wrap" id="musicTagWrap"></div>
+              </div>
+
+              <div class="app-panel-footer">
+                <span>提示：点击标签上的 × 可直接移除，点「+ 添加应用」可体验搜索与添加</span>
+                <span class="autosave-badge" id="rulesSaveBadge">✓ 修改自动生效并保存</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic 3-Point Feature Highlights synced with current active tab -->
+        <div class="gallery-highlights" id="galleryHighlights"></div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE 24-HOUR CURVE -->
+    <section id="curve" class="reveal">
+      <div class="section-head">
+        <span class="section-kicker">ISO 9241-303 · AAO 循证曲线</span>
+        <h2>全天 24 小时平滑光学节律</h2>
+        <p>拒绝把夜晚调成看不清代码的“发灰屎黄屏”。基于 350 cd/m² 桌面显示器实测标定，白天清透办公，傍晚无感升温，深夜维持清晰高对比度。</p>
+      </div>
+
+      <div class="glass-card curve-card">
+        <div class="curve-top">
+          <div>
+            <div style="font-size:15px;font-weight:600;">拖动时间轴 · 实时预览任意时刻亮度与 Win11 夜间强度</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">软件按 5 个关键节点线性平滑插值，夜间进入平台期直至次日晨间唤醒</div>
+          </div>
+          <div class="curve-readout">
+            <div class="readout-pill"><span class="k">时刻</span><span class="v" id="cTime">21:00</span></div>
+            <div class="readout-pill"><span class="k">DDC/CI 亮度</span><span class="v c-accent" id="cBright">52%</span></div>
+            <div class="readout-pill"><span class="k">夜间强度</span><span class="v c-warm" id="cStrength">23% · 5300K</span></div>
+          </div>
+        </div>
+
+        <div class="curve-svg-wrap">
+          <svg id="curveSvg" viewBox="0 0 960 210" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="areaBright" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ff7b54" stop-opacity="0.28"/><stop offset="100%" stop-color="#ff7b54" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="areaWarm" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffb24d" stop-opacity="0.22"/><stop offset="100%" stop-color="#ffb24d" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <g stroke="var(--divider)" stroke-width="1">
+              <line x1="24" y1="24" x2="936" y2="24"/><line x1="24" y1="74" x2="936" y2="74"/>
+              <line x1="24" y1="124" x2="936" y2="124"/><line x1="24" y1="174" x2="936" y2="174"/>
+            </g>
+            <path id="warmArea" fill="url(#areaWarm)"/>
+            <path id="brightArea" fill="url(#areaBright)"/>
+            <path id="warmPath" fill="none" stroke="var(--warm)" stroke-width="2.6" stroke-linejoin="round"/>
+            <path id="brightPath" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
+            <line id="scrubLine" x1="822" y1="16" x2="822" y2="178" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <circle id="scrubDotWarm" cx="822" cy="80" r="6" fill="#fff" stroke="var(--warm)" stroke-width="3"/>
+            <circle id="scrubDotBright" cx="822" cy="110" r="6" fill="#fff" stroke="var(--accent)" stroke-width="3"/>
+            <g fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)" text-anchor="middle">
+              <text x="24" y="198">00:00</text><text x="252" y="198">06:00</text>
+              <text x="480" y="198">12:00</text><text x="708" y="198">18:00</text><text x="936" y="198">24:00</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="scrubber-row">
+          <span class="scrubber-label">模拟时间</span>
+          <input type="range" min="0" max="1439" value="1260" id="timeScrubber" class="fs-slider" style="margin-bottom:0;--thumb-color:var(--accent);" />
+        </div>
+
+        <div class="curve-nodes">
+          <div class="node-pill" data-min="510"><div class="n-stage">晨间唤醒</div><div class="n-time">08:30</div><div class="n-meta">68% · 6500K</div></div>
+          <div class="node-pill" data-min="1050"><div class="n-stage">白天办公</div><div class="n-time">17:30</div><div class="n-meta">65% · 6300K</div></div>
+          <div class="node-pill" data-min="1170"><div class="n-stage">傍晚日落</div><div class="n-time">19:30</div><div class="n-meta">58% · 5800K</div></div>
+          <div class="node-pill active" data-min="1260"><div class="n-stage">夜间护眼</div><div class="n-time">21:00</div><div class="n-meta">52% · 5300K</div></div>
+          <div class="node-pill" data-min="1380"><div class="n-stage">深夜防蓝光</div><div class="n-time">23:00</div><div class="n-meta">45% · 4800K</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENTO FEATURE GRID -->
+    <section id="features" class="reveal">
+      <div class="section-head">
+        <span class="section-kicker">核心工程亮点</span>
+        <h2>克制、丝滑，不打扰你的每一行代码</h2>
+        <p>每一处细节都从真实高强度编程场景打磨而来：零键鼠卡顿、懂会议、懂纯音乐、懂本地隐私。</p>
+      </div>
+
+      <div class="bento">
+        <div class="glass-card lift bento-card col-7">
+          <div>
+            <div class="card-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <h3>真正接管 Win11 原生夜间模式 · 彻底告别鼠标卡顿</h3>
+            <p>传统护眼软件调用古老的 GDI <code>SetDeviceGammaRamp</code>，在 Windows 11 + NVIDIA 显卡上会破坏 MPO 硬件光标合成平面，造成鼠标发黏。FarSight 直接通过 Bond CompactBinary 协议接管系统原生夜间模式（开关 + 0～100% 强度），100% 通用且零鼠标延迟。</p>
+          </div>
+          <div class="compare-box">
+            <div class="cmp-item bad">
+              <span class="cmp-tag">传统 Gamma 滤镜</span>
+              <ul><li>× 破坏 Win11 MPO 硬件鼠标</li><li>× 与系统夜间模式互相打架</li><li>× 全屏游戏/截图容易偏色</li></ul>
+            </div>
+            <div class="cmp-item good">
+              <span class="cmp-tag">✦ FarSight 原生接管</span>
+              <ul><li>✓ DWM 原生硬件色彩矩阵</li><li>✓ 与 Win11 设置滑块 1:1 同步</li><li>✓ GDI Gamma 保持纯恒等无损</li></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card lift bento-card col-5">
+          <div>
+            <div class="card-icon warm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <h3>国际双层护眼节律 + 结束柔音</h3>
+            <p>不仅遵循 AAO 20-20-20 微远眺，更补齐 OSHA / HSE 推荐的每小时离屏长休。打字时智能暂缓、锁屏/离座自动重置，远眺自然结束时轻响一声柔音，不必偷瞄屏幕。</p>
+          </div>
+          <div class="tier-stack">
+            <div class="tier-row">
+              <div><div style="font-size:13.5px;font-weight:600;">每 20 分钟 · 远眺 20 秒</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">望向 6 米外 + 慢眨眼 5 次，缓解眼干与调节痉挛</div></div>
+              <span class="t-badge aao">AAO</span>
+            </div>
+            <div class="tier-row">
+              <div><div style="font-size:13.5px;font-weight:600;">每 60 分钟 · 离屏长休 5 分钟</div><div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">起身走动勿看手机，让睫状肌张力彻底归零</div></div>
+              <span class="t-badge osha">OSHA</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card lift bento-card col-6">
+          <div>
+            <div class="card-icon blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h3>进程级音频感知 · 懂会议，也懂后台听歌</h3>
+            <p>基于 Windows Core Audio 会话级检测：前台看视频/开会时防误判离座；后台挂着 18 款主流纯音乐软件或最小化浏览器放歌时，人离座 60 秒照常判定自然休息。一体化应用选择器一键增删。</p>
+          </div>
+          <div class="chip-cloud">
+            <span class="app-chip"><span class="dot-sm"></span>网易云音乐</span>
+            <span class="app-chip"><span class="dot-sm"></span>QQ 音乐</span>
+            <span class="app-chip"><span class="dot-sm"></span>汽水音乐</span>
+            <span class="app-chip"><span class="dot-sm"></span>Spotify</span>
+            <span class="app-chip"><span class="dot-sm"></span>Apple Music</span>
+            <span class="app-chip"><span class="dot-sm"></span>洛雪音乐</span>
+            <span class="app-chip dnd"><span class="dot-sm"></span>腾讯会议</span>
+            <span class="app-chip dnd"><span class="dot-sm"></span>飞书</span>
+            <span class="app-chip dnd"><span class="dot-sm"></span>Zoom</span>
+          </div>
+        </div>
+
+        <div class="glass-card lift bento-card col-6">
+          <div>
+            <div class="card-icon warm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            </div>
+            <h3>直控外接屏 DDC/CI 硬件背光 · 保留 4K 真实对比度</h3>
+            <p>直接通过 HDMI / DP 的 I2C 总线（VCP <code>0x10</code>）调节外接显示器的真实物理背光亮度，而非覆盖一层黑膜牺牲灰阶。采用异步合并后台队列，拖动滑块零卡顿、远眺休息时自动柔暗屏幕。</p>
+          </div>
+          <div class="perf-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="perf-tile"><div class="p-num">VCP 0x10</div><div class="p-lbl">原生硬件背光</div></div>
+            <div class="perf-tile"><div class="p-num">0 ms</div><div class="p-lbl">UI 零阻塞派发</div></div>
+            <div class="perf-tile"><div class="p-num">-15%</div><div class="p-lbl">远眺柔暗提示</div></div>
+          </div>
+        </div>
+
+        <div class="glass-card lift bento-card col-12" style="grid-column: span 12;">
+          <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;align-items:center;">
+            <div>
+              <div class="card-icon blue" style="margin-bottom:12px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <h3>为极致轻盈而生的原生工程</h3>
+              <p>纯 .NET 6 WPF 原生单文件发布，无 Electron、无 WebView2、无 NVIDIA D3D9 驱动加载，搭配 <code>DWMWA_CLOAK</code> 首帧防闪与静默预热，开机常驻毫无存在感。</p>
+            </div>
+            <div class="perf-grid" style="margin-top:0;grid-template-columns:repeat(3,1fr);">
+              <div class="perf-tile"><div class="p-num">0.77 MB</div><div class="p-lbl">单文件可执行体积</div></div>
+              <div class="perf-tile"><div class="p-num">2 ms</div><div class="p-lbl">预热后托盘瞬开</div></div>
+              <div class="perf-tile"><div class="p-num">12 / 12</div><div class="p-lbl">状态机自动化测试</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & OPEN DATA -->
+    <section id="architecture" class="reveal">
+      <div class="glass-card arch-banner">
+        <div>
+          <span class="section-kicker">透明、可掌控的本地数据</span>
+          <h2 style="font-size:clamp(24px,3vw,34px);letter-spacing:-0.03em;margin-bottom:14px;">你的用眼数据，只属于你本地硬盘</h2>
+          <p style="font-size:15px;line-height:1.72;color:var(--text-secondary);margin-bottom:24px;">
+            FarSight 将核心状态机、光学插值与统计存储完全解耦在 <code>FarSight.Core</code> 中，所有配置与按月汇总日志以人类可读的 JSON 存储在程序同级 <code>data/</code> 目录——拷走即带走全部记录，方便随时做月度用眼习惯与软件时长复盘。
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <button class="primary-btn" id="footerBreakBtn">体验 20s 远眺与柔音</button>
+            <a href="#showcase" class="secondary-btn">互动体验 4 大主界面</a>
+          </div>
+        </div>
+
+        <pre class="code-snippet"><code><span class="c-c">// data/logs/daily-2026-12.json</span>
+{
+  <span class="c-k">"Date"</span>: <span class="c-v">"2026-12-25"</span>,
+  <span class="c-k">"ActiveMinutes"</span>: <span class="c-v">222.4</span>,
+  <span class="c-k">"BreaksCompleted"</span>: <span class="c-v">9</span>,
+  <span class="c-k">"LongBreaksCompleted"</span>: <span class="c-v">2</span>,
+  <span class="c-k">"AvgNightBrightness"</span>: <span class="c-v">50</span>,
+  <span class="c-k">"AvgNightKelvin"</span>: <span class="c-v">5260</span>,
+  <span class="c-k">"ProcessSeconds"</span>: {
+    <span class="c-k">"Code"</span>: <span class="c-v">8420</span>, <span class="c-k">"chrome"</span>: <span class="c-v">2680</span>
+  },
+  <span class="c-k">"ContextSwitchCount"</span>: <span class="c-v">24</span>
+}</code></pre>
+      </div>
+    </section>
+
+    <footer>
+      <div class="f-row">
+        <div><strong>FarSight 远眺助手</strong> · 为长期盯屏的眼睛保留一份温柔克制</div>
+        <div>Windows 11 原生 · DDC/CI 硬件背光 · 100% 本地零隐私采集</div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Live 20s Guided Break Demo Overlay -->
+  <div class="break-modal" id="breakModal" aria-hidden="true">
+    <div class="break-card">
+      <div style="font-size:11.5px;letter-spacing:0.1em;color:#d99b5e;font-weight:600;">FAR SIGHT · 20-20-20 实时体验</div>
+      <div class="break-ring">
+        <svg viewBox="0 0 156 156">
+          <circle cx="78" cy="78" r="72" stroke="#3d3933" stroke-width="6.5" fill="none"/>
+          <circle id="breakRingArc" cx="78" cy="78" r="72" stroke="#d99b5e" stroke-width="6.5" fill="none"
+                  stroke-linecap="round" stroke-dasharray="452.39" stroke-dashoffset="0"/>
+        </svg>
+        <div class="break-num">
+          <strong id="breakSeconds">20</strong>
+          <span>秒后柔音提示</span>
+        </div>
+      </div>
+      <h3 style="font-size:21px;font-weight:600;margin-bottom:8px;">望向 6 米以外的远处</h3>
+      <p style="font-size:13.5px;color:#a8a298;line-height:1.65;margin-bottom:24px;">放松肩颈 · 慢慢眨眼 5 次 · 让睫状肌彻底松弛<br/>（倒计时结束将播放真实合成的单声玻璃风铃轻音）</p>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button class="f-btn-primary" id="breakFastFinish" style="padding:9px 18px;border-radius:12px;">直接听结束轻音</button>
+        <button class="f-btn-subtle" id="breakCloseBtn" style="padding:9px 18px;border-radius:12px;background:#36332e;border-color:#524d45;color:#ece9e2;">提前结束 (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  /* 1. Soft Bell Chime Synthesis (587.33 Hz + 1174.66 Hz) */
+  let audioCtx = null;
+  function playGentleChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.22, now + 0.015);
+      master.gain.exponentialRampToValueAtTime(0.0008, now + 0.52);
+      master.connect(audioCtx.destination);
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'sine'; osc1.frequency.setValueAtTime(587.33, now); osc1.connect(master);
+      const osc2Gain = audioCtx.createGain();
+      osc2Gain.gain.setValueAtTime(0.18, now);
+      osc2Gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc2Gain.connect(master);
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'sine'; osc2.frequency.setValueAtTime(1174.66, now); osc2.connect(osc2Gain);
+      osc1.start(now); osc2.start(now); osc1.stop(now + 0.55); osc2.stop(now + 0.55);
+    } catch {}
+  }
+  document.getElementById('chimeNavBtn').addEventListener('click', playGentleChime);
+  document.getElementById('tab2ChimeBtn').addEventListener('click', playGentleChime);
+
+  /* 2. Global Day / Night Theme Switcher (Syncs Navbar + Hero Tray + App Window + Tab 2) */
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeToggleBtn');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+  const mockThemeQuick = document.getElementById('mockThemeQuick');
+  const tab2ThemeBtns = document.querySelectorAll('#tab2ThemeSeg button');
+
+  function applyTheme(theme) {
+    const resolved = theme === 'auto' ? 'dark' : theme;
+    root.setAttribute('data-theme', resolved);
+    const isDark = resolved === 'dark';
+    themeIcon.textContent = isDark ? '☀' : '☾';
+    themeLabel.textContent = isDark ? '日间' : '夜间';
+    mockThemeQuick.textContent = isDark ? '☀' : '☾';
+    tab2ThemeBtns.forEach(b => b.classList.toggle('active', b.dataset.tOpt === theme));
+  }
+  function toggleTheme() {
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+  themeBtn.addEventListener('click', toggleTheme);
+  mockThemeQuick.addEventListener('click', toggleTheme);
+  tab2ThemeBtns.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.tOpt)));
+  applyTheme(root.getAttribute('data-theme') || 'dark');
+
+  /* 3. Interactive 1:1 FarSight Main Window — 4 Tabs + Highlights */
+  const TAB_META = [
+    {
+      title: '用眼概览',
+      sub: '每日盯屏节奏、连续专注时长与休息达成率',
+      points: [
+        { t: '日 / 周零抖动切换', d: '24 小时每小时分布与近 7 天趋势无缝切换，固定几何行高做到 0px 布局跳动。' },
+        { t: '点击柱条下钻 + 一键回今天', d: '周视图点任意柱条下钻至当日 24h 明细，随时点「今天 / 近 7 天 · 今天」快速回到今日。' },
+        { t: '5 秒静默内存刷新', d: '仅窗口可见时轻量刷新，零磁盘轮询，实时同步外接屏亮度与夜间强度。' }
+      ]
+    },
+    {
+      title: '亮度与色温',
+      sub: '24 小时平滑护眼曲线、DDC/CI 硬件背光与 Win11 原生夜间模式',
+      points: [
+        { t: '顶部三开关实时生效', d: '自动曲线、联动色温与远眺柔暗开关点击即实时生效，无需再点保存。' },
+        { t: '5 节点平滑曲线预览', d: '按 ISO 9241-303 标定的 5 个时间节点，点击亮度或色温数字即可微调并实时重绘曲线。' },
+        { t: '零鼠标 MPO 延迟', d: '彻底弃用旧式 SetDeviceGammaRamp，高刷屏办公与游戏全程丝滑无拖影。' }
+      ]
+    },
+    {
+      title: '护眼节律',
+      sub: '20-20-20 微远眺、每小时离屏长休与系统偏好',
+      points: [
+        { t: '国际双层护眼节律', d: '20-20-20 微远眺叠加每小时离屏长休，20 分钟到点准时弹出不抢焦点顶部提示胶囊。' },
+        { t: '单声柔音与一键试听', d: '纯内存合成的柔和玻璃风铃单音，点击「试听」立即听见远眺结束提示音。' },
+        { t: '400ms 防抖自动保存', d: '无需手动点保存按钮，滑块、长休与主题设置修改后自动静默落盘。' }
+      ]
+    },
+    {
+      title: '应用规则',
+      sub: '管理会议免打扰白名单与纯音乐背景音频忽略列表',
+      points: [
+        { t: '一体化应用选择器', d: '点右上角「+ 添加应用」弹出搜索列表，一键挑选运行中软件或浏览本地 .exe。' },
+        { t: '18 款纯音乐默认忽略', d: '覆盖网易云、QQ 音乐、汽水音乐、Spotify、洛雪等播放器，听歌离座照常重置休息。' },
+        { t: '多进程浏览器看视频识别', d: '进程名级多端点音频检测，完美兼容 Chrome / Edge / ego 多进程音频架构。' }
+      ]
+    }
+  ];
+
+  const appNavBtns = document.querySelectorAll('#appNav .app-nav-btn');
+  const appPanels = document.querySelectorAll('.app-panel');
+  const appHeaderTitle = document.getElementById('appHeaderTitle');
+  const appHeaderSub = document.getElementById('appHeaderSub');
+  const galleryHighlights = document.getElementById('galleryHighlights');
+
+  function selectAppTab(idx) {
+    const m = TAB_META[idx];
+    appHeaderTitle.textContent = m.title;
+    appHeaderSub.textContent = m.sub;
+    appNavBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    appPanels.forEach((p, i) => p.classList.toggle('active', i === idx));
+    galleryHighlights.innerHTML = m.points.map(p => `
+      <div class="gh-item"><div class="gh-title">${p.t}</div><div class="gh-desc">${p.d}</div></div>
+    `).join('');
+  }
+  appNavBtns.forEach(btn => btn.addEventListener('click', () => selectAppTab(Number(btn.dataset.tab))));
+  selectAppTab(0);
+
+  /* Tab 0 Interactive Day / Week Chart & Date Stepper */
+  const DAYS_DATA = [
+    { label: '今天', total: '3h 42m', maxStreak: '22m', breaks: '9 次', subBreaks: '含 2 次每小时离屏长休', diff: '较昨日减少 14 分钟',
+      hours: [0,0,0,0,0,0,0,0,12,38,44,31,8,15,42,39,34,26,6,18,32,40,19,0] },
+    { label: '昨天', total: '3h 56m', maxStreak: '28m', breaks: '8 次', subBreaks: '含 2 次每小时离屏长休', diff: '深夜用眼 24 分钟',
+      hours: [0,0,0,0,0,0,0,0,8,34,48,36,10,12,46,42,29,22,10,20,30,35,24,0] },
+    { label: '12/23', total: '4h 18m', maxStreak: '31m', breaks: '10 次', subBreaks: '含 3 次每小时离屏长休', diff: '高效编码日',
+      hours: [0,0,0,0,0,0,0,0,16,42,46,40,12,20,50,44,38,24,8,14,28,32,12,0] },
+    { label: '12/22', total: '2h 50m', maxStreak: '19m', breaks: '7 次', subBreaks: '含 1 次每小时离屏长休', diff: '轻度用眼日',
+      hours: [0,0,0,0,0,0,0,0,0,28,36,24,6,14,32,34,22,18,0,12,24,18,4,0] }
+  ];
+  const WEEK_DATA = [
+    { label: '周一', mins: 230, dayIdx: 2 },
+    { label: '周二', mins: 265, dayIdx: 2 },
+    { label: '周三', mins: 170, dayIdx: 3 },
+    { label: '周四', mins: 258, dayIdx: 2 },
+    { label: '周五', mins: 214, dayIdx: 1 },
+    { label: '昨天', mins: 236, dayIdx: 1 },
+    { label: '今天', mins: 222, dayIdx: 0 }
+  ];
+  let ovScope = 'day', ovDayIdx = 0;
+  const ovBarsStage = document.getElementById('ovBarsStage');
+  const ovDayBtn = document.getElementById('ovDayBtn');
+  const ovPrevDay = document.getElementById('ovPrevDay');
+  const ovNextDay = document.getElementById('ovNextDay');
+  const ovChartTitle = document.getElementById('ovChartTitle');
+  const ovChartSub = document.getElementById('ovChartSub');
+  const ovLegend = document.getElementById('ovLegend');
+  const ovPeakText = document.getElementById('ovPeakText');
+
+  function renderOverview() {
+    const d = DAYS_DATA[ovDayIdx];
+    const isToday = ovDayIdx === 0;
+    document.getElementById('ovKpiLbl1').textContent = ovScope === 'day' ? `${isToday ? '今日' : d.label}活跃盯屏` : '近 7 天活跃盯屏';
+    document.getElementById('ovKpiVal1').textContent = ovScope === 'day' ? d.total : '26h 35m';
+    document.getElementById('ovKpiHint1').textContent = ovScope === 'day' ? '时段：09:10 - 22:45' : '日均 3h 48m';
+    document.getElementById('ovKpiLbl2').textContent = ovScope === 'day' ? `${isToday ? '今日' : d.label}最长连盯` : '近 7 天最长连盯';
+    document.getElementById('ovKpiVal2').textContent = d.maxStreak.replace('m', ' 分钟');
+    document.getElementById('ovKpiVal3').textContent = d.breaks;
+    document.getElementById('ovKpiHint3').textContent = '远眺 6 · 自动休 3';
+    document.getElementById('ovCatTitle').textContent = ovScope === 'day' ? `${isToday ? '今日' : d.label}用眼场景分布` : '近 7 天用眼场景分布';
+
+    document.querySelectorAll('#ovScopeSeg button').forEach(b => b.classList.toggle('active', b.dataset.ovScope === ovScope));
+
+    if (ovScope === 'day') {
+      ovPrevDay.style.display = ''; ovNextDay.style.display = '';
+      ovDayBtn.textContent = d.label;
+      ovDayBtn.style.color = isToday ? '' : 'var(--accent)';
+      ovChartTitle.textContent = `${isToday ? '今日' : d.label}每小时盯屏分布`;
+      ovChartSub.textContent = '24 小时粒度 · 自动实时刷新';
+      ovLegend.innerHTML = '<span><i style="background:var(--accent);"></i>常规时段</span><span><i style="background:var(--warm);"></i>深夜 (≥22:00)</span>';
+      const maxH = Math.max(30, ...d.hours);
+      ovPeakText.textContent = `峰值：${Math.max(...d.hours)}m / 小时`;
+      ovBarsStage.innerHTML = d.hours.map((v, hr) => {
+        const pct = v === 0 ? 0 : Math.max(8, Math.round((v / maxH) * 100));
+        const late = hr >= 22 || hr < 5;
+        const lbl = (hr % 3 === 0 || hr === 23) ? String(hr).padStart(2, '0') : '';
+        return `
+          <div class="ov-bar-col">
+            <div class="ov-tooltip">${String(hr).padStart(2,'0')}:00 · ${v} 分钟</div>
+            <div class="ov-bar-track"><div class="ov-bar-fill ${late ? 'late' : ''}" style="height:${pct}%"></div></div>
+            <span class="ov-bar-lbl">${lbl}</span>
+          </div>`;
+      }).join('');
+    } else {
+      ovPrevDay.style.display = 'none'; ovNextDay.style.display = 'none';
+      ovDayBtn.textContent = '近 7 天 · 今天';
+      ovDayBtn.style.color = '';
+      ovChartTitle.textContent = '近 7 天活跃盯屏趋势';
+      ovChartSub.textContent = '点击任意一天柱条可下钻查看当日 24 小时分布';
+      ovLegend.innerHTML = '<span><i style="background:var(--accent);"></i>每日活跃</span><span><i style="background:var(--warm);"></i>点击柱条下钻当日</span>';
+      const maxW = Math.max(...WEEK_DATA.map(x => x.mins));
+      ovPeakText.textContent = `最高：${(maxW / 60).toFixed(1)}h / 天`;
+      ovBarsStage.innerHTML = WEEK_DATA.map(w => {
+        const pct = Math.max(12, Math.round((w.mins / maxW) * 100));
+        const hStr = `${Math.floor(w.mins / 60)}h ${w.mins % 60}m`;
+        return `
+          <div class="ov-bar-col week-mode clickable" data-drill="${w.dayIdx}">
+            <div class="ov-tooltip">${w.label} · ${hStr}（点击下钻）</div>
+            <div class="ov-bar-track"><div class="ov-bar-fill" style="height:${pct}%"></div></div>
+            <span class="ov-bar-lbl">${w.label}</span>
+          </div>`;
+      }).join('');
+      ovBarsStage.querySelectorAll('[data-drill]').forEach(el => {
+        el.addEventListener('click', () => { ovDayIdx = Number(el.dataset.drill); ovScope = 'day'; renderOverview(); });
+      });
+    }
+  }
+  document.querySelectorAll('#ovScopeSeg button').forEach(b => b.addEventListener('click', () => { ovScope = b.dataset.ovScope; renderOverview(); }));
+  ovPrevDay.addEventListener('click', () => { ovDayIdx = Math.min(DAYS_DATA.length - 1, ovDayIdx + 1); ovScope = 'day'; renderOverview(); });
+  ovNextDay.addEventListener('click', () => { ovDayIdx = Math.max(0, ovDayIdx - 1); ovScope = 'day'; renderOverview(); });
+  ovDayBtn.addEventListener('click', () => { ovDayIdx = 0; ovScope = 'day'; renderOverview(); });
+  renderOverview();
+
+  /* Tab 1 Interactive Switches & Live 5-Node Schedule Table (Exact 5-Column WPF Layout) */
+  document.querySelectorAll('[data-demo-toggle]').forEach(sw => {
+    sw.addEventListener('click', () => { sw.classList.toggle('on'); flashAutoSave(); });
+  });
+
+  const DEFAULT_APP_NODES = [
+    { stage: '晨间唤醒', time: '08:30', min: 510,  b: 68, k: 6500, feel: '标准白光' },
+    { stage: '白天办公', time: '17:30', min: 1050, b: 65, k: 6300, feel: '清透日间' },
+    { stage: '傍晚日落', time: '19:30', min: 1170, b: 58, k: 5800, feel: '轻柔暖光' },
+    { stage: '夜间护眼', time: '21:00', min: 1260, b: 52, k: 5300, feel: '柔和护眼' },
+    { stage: '深夜防蓝光', time: '23:00', min: 1380, b: 42, k: 4800, feel: '深夜暖黄' }
+  ];
+  let appNodes = DEFAULT_APP_NODES.map(x => ({ ...x }));
+  const appSchedTable = document.getElementById('appSchedTable');
+  const sbMonitorText = document.getElementById('sbMonitorText');
+
+  function evalNodes(nodes, minute) {
+    const first = nodes[0], last = nodes[nodes.length - 1];
+    if (minute < first.min) {
+      const ws = first.min - 60;
+      if (minute <= ws) return { b: last.b, k: last.k };
+      const t = (minute - ws) / 60;
+      return { b: Math.round(last.b + (first.b - last.b) * t), k: Math.round(last.k + (first.k - last.k) * t) };
+    }
+    if (minute >= last.min) return { b: last.b, k: last.k };
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const a = nodes[i], c = nodes[i + 1];
+      if (minute >= a.min && minute <= c.min) {
+        const t = (minute - a.min) / (c.min - a.min);
+        return { b: Math.round(a.b + (c.b - a.b) * t), k: Math.round(a.k + (c.k - a.k) * t) };
+      }
+    }
+    return { b: last.b, k: last.k };
+  }
+
+  function redrawAppMiniCurve() {
+    let bPts = [], wPts = [];
+    for (let m = 0; m <= 1440; m += 20) {
+      const { b, k } = evalNodes(appNodes, m);
+      const x = 16 + (m / 1440) * 668;
+      const yb = 90 - (b / 100) * 76;
+      const yk = 90 - ((k - 3200) / 3300) * 76;
+      bPts.push(`${x.toFixed(1)},${yb.toFixed(1)}`);
+      wPts.push(`${x.toFixed(1)},${yk.toFixed(1)}`);
+    }
+    document.getElementById('appBrightLine').setAttribute('d', 'M ' + bPts.join(' L '));
+    document.getElementById('appWarmLine').setAttribute('d', 'M ' + wPts.join(' L '));
+    const nightNode = appNodes[4];
+    const str = Math.max(0, Math.min(100, Math.round(((6500 - nightNode.k) / 5300) * 100)));
+    sbMonitorText.textContent = `${nightNode.b}% · 夜间强度 ${str}%`;
+    const kpi4 = document.getElementById('ovKpiVal4');
+    if (kpi4) kpi4.textContent = `${nightNode.b}% · 强度 ${str}%`;
+  }
+
+  function renderAppSchedRows() {
+    appSchedTable.innerHTML = appNodes.map((n, idx) => `
+      <div class="sched-row">
+        <span class="sr-stage">${n.stage}</span>
+        <div class="sr-cell-pill">${n.time}</div>
+        <button class="sr-cell-pill b-val" data-bump-b="${idx}" title="点击微调亮度">${n.b}%</button>
+        <button class="sr-cell-pill k-val" data-bump-k="${idx}" title="点击微调色温">${n.k}K</button>
+        <span class="sr-feel">${n.feel}</span>
+      </div>
+    `).join('');
+    appSchedTable.querySelectorAll('[data-bump-b]').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.bumpB);
+      appNodes[i].b = appNodes[i].b >= 80 ? 40 : appNodes[i].b + 5;
+      renderAppSchedRows(); redrawAppMiniCurve();
+    }));
+    appSchedTable.querySelectorAll('[data-bump-k]').forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.bumpK);
+      appNodes[i].k = appNodes[i].k <= 4200 ? 6500 : appNodes[i].k - 300;
+      renderAppSchedRows(); redrawAppMiniCurve();
+    }));
+  }
+  document.getElementById('resetSchedDemoBtn').addEventListener('click', () => {
+    appNodes = DEFAULT_APP_NODES.map(x => ({ ...x }));
+    renderAppSchedRows(); redrawAppMiniCurve();
+  });
+  renderAppSchedRows();
+  redrawAppMiniCurve();
+
+  /* Tab 2 Interactive Rhythm Sliders & Cycle Pills */
+  const autosaveBadge = document.getElementById('autosaveBadge');
+  let saveToastTimer = null;
+  function flashAutoSave() {
+    autosaveBadge.textContent = '✓ 已防抖自动保存';
+    autosaveBadge.style.opacity = '1';
+    clearTimeout(saveToastTimer);
+    saveToastTimer = setTimeout(() => { autosaveBadge.textContent = '✓ 所有规则修改自动生效并保存'; }, 1600);
+  }
+  function bindRhythmSlider(sliderId, valId, suffix) {
+    const s = document.getElementById(sliderId), v = document.getElementById(valId);
+    s.addEventListener('input', () => { v.textContent = `${s.value} ${suffix}`; flashAutoSave(); });
+  }
+  bindRhythmSlider('rtWorkSlider', 'rtWorkVal', '分钟');
+  bindRhythmSlider('rtBreakSlider', 'rtBreakVal', '秒');
+  bindRhythmSlider('rtSnoozeSlider', 'rtSnoozeVal', '分钟');
+  bindRhythmSlider('rtIdleSlider', 'rtIdleVal', '秒');
+
+  const longIntervals = [45, 50, 60, 90], longDurs = [3, 5, 10];
+  let liIdx = 2, ldIdx = 1;
+  document.getElementById('longIntervalBtn').addEventListener('click', e => {
+    liIdx = (liIdx + 1) % longIntervals.length;
+    e.target.textContent = `每 ${longIntervals[liIdx]} 分`; flashAutoSave();
+  });
+  document.getElementById('longDurBtn').addEventListener('click', e => {
+    ldIdx = (ldIdx + 1) % longDurs.length;
+    e.target.textContent = `休 ${longDurs[ldIdx]} 分`; flashAutoSave();
+  });
+
+  /* Tab 3 Interactive App Rules Tags + Live Popover Picker */
+  const DEFAULT_DND = [
+    { name: '腾讯会议', proc: 'wemeetapp' }, { name: '飞书', proc: 'Feishu' },
+    { name: 'Zoom', proc: 'Zoom' }, { name: 'Teams', proc: 'ms-teams' },
+    { name: '钉钉', proc: 'DingTalk' }, { name: 'OBS 录屏', proc: 'obs64' }
+  ];
+  const DEFAULT_MUSIC = [
+    { name: '网易云音乐', proc: 'cloudmusic' }, { name: 'QQ 音乐', proc: 'QQMusic' },
+    { name: '汽水音乐', proc: 'SodaMusic' }, { name: '酷狗音乐', proc: 'KuGou' },
+    { name: 'Spotify', proc: 'Spotify' }, { name: 'Apple Music', proc: 'AppleMusic' },
+    { name: '洛雪音乐', proc: 'lx-music-desktop' }, { name: 'foobar2000', proc: 'foobar2000' }
+  ];
+  const RUNNING_POOL = [
+    { name: '微信', proc: 'WeChat' }, { name: 'VS Code', proc: 'Code' },
+    { name: '哔哩哔哩', proc: 'bilibili' }, { name: 'Discord', proc: 'Discord' },
+    { name: '喜马拉雅', proc: 'Ximalaya' }, { name: '酷我音乐', proc: 'KwMusic' },
+    { name: 'YesPlayMusic', proc: 'YesPlayMusic' }, { name: 'PotPlayer', proc: 'PotPlayerMini64' }
+  ];
+
+  let dndList = DEFAULT_DND.map(x => ({ ...x }));
+  let musicList = DEFAULT_MUSIC.map(x => ({ ...x }));
+  const rulesSaveBadge = document.getElementById('rulesSaveBadge');
+  function flashRulesSave(msg) {
+    rulesSaveBadge.textContent = `✓ ${msg}`;
+    setTimeout(() => { rulesSaveBadge.textContent = '✓ 修改自动生效并保存'; }, 1800);
+  }
+
+  function renderTagList(list, wrapId, onRemove) {
+    const wrap = document.getElementById(wrapId);
+    wrap.innerHTML = list.map((item, idx) => `
+      <span class="rule-tag">
+        <span>${item.name === item.proc ? item.name : `${item.name} (${item.proc})`}</span>
+        <button data-rm="${idx}" title="移除">×</button>
+      </span>
+    `).join('');
+    wrap.querySelectorAll('[data-rm]').forEach(btn => btn.addEventListener('click', () => onRemove(Number(btn.dataset.rm))));
+  }
+
+  function renderAllRules() {
+    renderTagList(dndList, 'dndTagWrap', idx => { dndList.splice(idx, 1); renderAllRules(); flashRulesSave('已移除并保存'); });
+    renderTagList(musicList, 'musicTagWrap', idx => { musicList.splice(idx, 1); renderAllRules(); flashRulesSave('已移除并保存'); });
+  }
+  renderAllRules();
+
+  function setupPicker(openBtnId, popId, searchId, listId, targetGetter, onAdd) {
+    const pop = document.getElementById(popId);
+    const search = document.getElementById(searchId);
+    const candBox = document.getElementById(listId);
+
+    function renderCands() {
+      const q = search.value.trim().toLowerCase();
+      const existing = new Set(targetGetter().map(x => x.proc.toLowerCase()));
+      const items = RUNNING_POOL.filter(c => !existing.has(c.proc.toLowerCase()) &&
+        (!q || c.name.toLowerCase().includes(q) || c.proc.toLowerCase().includes(q)));
+      candBox.innerHTML = items.length ? items.map(c => `
+        <button class="picker-item" data-pick-name="${c.name}" data-pick-proc="${c.proc}">
+          <span>${c.name}</span><span>${c.proc}</span>
+        </button>
+      `).join('') : `<div style="font-size:11.5px;color:var(--text-muted);padding:8px;">按回车直接添加「${search.value.trim() || '自定义进程'}」</div>`;
+      candBox.querySelectorAll('[data-pick-proc]').forEach(b => b.addEventListener('click', () => {
+        onAdd({ name: b.dataset.pickName, proc: b.dataset.pickProc });
+        pop.classList.remove('open');
+      }));
+    }
+
+    document.getElementById(openBtnId).addEventListener('click', e => {
+      e.stopPropagation();
+      document.querySelectorAll('.picker-popover').forEach(p => { if (p !== pop) p.classList.remove('open'); });
+      pop.classList.toggle('open');
+      if (pop.classList.contains('open')) { search.value = ''; renderCands(); search.focus(); }
+    });
+    pop.addEventListener('click', e => e.stopPropagation());
+    search.addEventListener('input', renderCands);
+    search.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && search.value.trim()) {
+        const val = search.value.trim().replace(/\.exe$/i, '');
+        onAdd({ name: val, proc: val });
+        pop.classList.remove('open');
+      }
+    });
+  }
+
+  setupPicker('openDndPicker', 'dndPicker', 'dndSearch', 'dndCandidates', () => dndList, item => {
+    if (!dndList.some(x => x.proc.toLowerCase() === item.proc.toLowerCase())) dndList.push(item);
+    renderAllRules(); flashRulesSave(`已添加 ${item.name}`);
+  });
+  setupPicker('openMusicPicker', 'musicPicker', 'musicSearch', 'musicCandidates', () => musicList, item => {
+    if (!musicList.some(x => x.proc.toLowerCase() === item.proc.toLowerCase())) musicList.push(item);
+    renderAllRules(); flashRulesSave(`已添加 ${item.name}`);
+  });
+  document.getElementById('resetDndBtn').addEventListener('click', () => { dndList = DEFAULT_DND.map(x => ({ ...x })); renderAllRules(); flashRulesSave('已恢复默认免打扰列表'); });
+  document.getElementById('resetMusicBtn').addEventListener('click', () => { musicList = DEFAULT_MUSIC.map(x => ({ ...x })); renderAllRules(); flashRulesSave('已恢复默认音乐列表'); });
+  document.addEventListener('click', () => document.querySelectorAll('.picker-popover').forEach(p => p.classList.remove('open')));
+
+  /* 4. Card Spotlight */
+  document.querySelectorAll('.glass-card').forEach(card => {
+    card.addEventListener('pointermove', e => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* 5. Hero Tray Flyout Emulator */
+  const mockBrightSlider = document.getElementById('mockBrightSlider');
+  const mockBrightText = document.getElementById('mockBrightText');
+  const mockNlSlider = document.getElementById('mockNlSlider');
+  const mockNlText = document.getElementById('mockNlText');
+  const mockNlToggle = document.getElementById('mockNlToggle');
+  const mockPresetHint = document.getElementById('mockPresetHint');
+  const flyoutMock = document.getElementById('flyoutMock');
+  const presetChips = document.querySelectorAll('.preset-chip');
+  const mockPauseBtn = document.getElementById('mockPauseBtn');
+  const mockBadge = document.getElementById('mockBadge');
+  let nlEnabled = true, paused = false;
+
+  function strengthToKelvin(pct) { return Math.round(6500 - (pct / 100) * (6500 - 1200)); }
+  function updateMockVisual() {
+    const b = Number(mockBrightSlider.value), s = Number(mockNlSlider.value), k = strengthToKelvin(s);
+    mockBrightText.textContent = `${b}%`;
+    mockNlToggle.textContent = nlEnabled ? '已开启' : '已关闭';
+    mockNlToggle.classList.toggle('off', !nlEnabled);
+    mockNlText.textContent = nlEnabled ? `强度 ${s}% · ${k}K` : `已关闭 · ${s}%`;
+    sbMonitorText.textContent = nlEnabled ? `${b}% · 夜间强度 ${s}%` : `${b}% · 夜间已关闭`;
+    const bFactor = 0.78 + (b / 100) * 0.28;
+    const sepia = nlEnabled ? (s / 100) * 0.28 : 0;
+    flyoutMock.style.filter = `brightness(${bFactor.toFixed(2)}) sepia(${sepia.toFixed(2)})`;
+  }
+  function setActivePreset(name) { presetChips.forEach(c => c.classList.toggle('active', c.dataset.preset === name)); }
+  mockBrightSlider.addEventListener('input', () => { setActivePreset('Custom'); mockPresetHint.textContent = '当前策略：自定义'; updateMockVisual(); });
+  mockNlSlider.addEventListener('input', () => { if (Number(mockNlSlider.value) > 0) nlEnabled = true; setActivePreset('Custom'); mockPresetHint.textContent = '当前策略：自定义 · 已同步 Win11 夜间模式'; updateMockVisual(); });
+  mockNlToggle.addEventListener('click', () => { nlEnabled = !nlEnabled; updateMockVisual(); });
+  const presetMap = {
+    Auto:    { b: 52, s: 23, on: true,  label: '当前策略：自动 · 夜间平滑护眼' },
+    Office:  { b: 68, s: 0,  on: false, label: '当前策略：办公模式（中性白光 6500K）' },
+    Evening: { b: 58, s: 17, on: true,  label: '当前策略：傍晚模式（轻柔暖光 5600K）' },
+    Night:   { b: 45, s: 32, on: true,  label: '当前策略：深夜模式（护眼暖光 4800K）' }
+  };
+  presetChips.forEach(chip => chip.addEventListener('click', () => {
+    const cfg = presetMap[chip.dataset.preset]; if (!cfg) return;
+    setActivePreset(chip.dataset.preset); mockBrightSlider.value = cfg.b;
+    if (cfg.on) mockNlSlider.value = cfg.s; nlEnabled = cfg.on;
+    mockPresetHint.textContent = cfg.label; updateMockVisual();
+  }));
+  mockPauseBtn.addEventListener('click', () => { paused = !paused; mockPauseBtn.textContent = paused ? '继续' : '暂停'; mockBadge.textContent = paused ? '已暂停' : '护眼中'; });
+
+  let mockRem = 15 * 60 + 18;
+  const mockTimerEl = document.getElementById('mockTimer');
+  const mockArc = document.getElementById('mockArc');
+  setInterval(() => {
+    if (paused) return;
+    mockRem = mockRem > 0 ? mockRem - 1 : 20 * 60;
+    mockTimerEl.textContent = `${String(Math.floor(mockRem / 60)).padStart(2, '0')}:${String(mockRem % 60).padStart(2, '0')}`;
+    mockArc.style.strokeDashoffset = (216.77 * (1 - Math.max(0.05, 1 - mockRem / 1200))).toFixed(2);
+  }, 1000);
+  updateMockVisual();
+
+  /* 6. Guided 20s Break Modal */
+  const breakModal = document.getElementById('breakModal');
+  const breakSecondsEl = document.getElementById('breakSeconds');
+  const breakRingArc = document.getElementById('breakRingArc');
+  let breakTimer = null, breakLeft = 20;
+  function openBreakDemo() {
+    breakLeft = 20; updateBreakModalUI();
+    breakModal.classList.add('open'); breakModal.setAttribute('aria-hidden', 'false');
+    clearInterval(breakTimer);
+    breakTimer = setInterval(() => {
+      breakLeft--;
+      if (breakLeft <= 0) { clearInterval(breakTimer); playGentleChime(); closeBreakDemo(); }
+      else updateBreakModalUI();
+    }, 1000);
+  }
+  function updateBreakModalUI() {
+    breakSecondsEl.textContent = String(breakLeft);
+    breakRingArc.style.strokeDashoffset = (452.39 * (1 - breakLeft / 20)).toFixed(2);
+  }
+  function closeBreakDemo() {
+    clearInterval(breakTimer); breakModal.classList.remove('open'); breakModal.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('tryBreakBtn').addEventListener('click', openBreakDemo);
+  document.getElementById('mockStartBreak').addEventListener('click', openBreakDemo);
+  document.getElementById('footerBreakBtn').addEventListener('click', openBreakDemo);
+  document.getElementById('breakCloseBtn').addEventListener('click', closeBreakDemo);
+  document.getElementById('breakFastFinish').addEventListener('click', () => { playGentleChime(); closeBreakDemo(); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && breakModal.classList.contains('open')) closeBreakDemo();
+  });
+
+  /* 7. Interactive 24h Curve Section */
+  const schedule = [
+    { min: 510, b: 68, k: 6500 }, { min: 1050, b: 65, k: 6300 },
+    { min: 1170, b: 58, k: 5800 }, { min: 1260, b: 52, k: 5300 }, { min: 1380, b: 45, k: 4800 }
+  ];
+  const mapX = m => 24 + (m / 1440) * 912;
+  const mapYB = b => 174 - (b / 100) * 150;
+  const mapYK = k => 174 - ((k - 3200) / 3300) * 150;
+  (function renderCurveSvg() {
+    let bPts = [], wPts = [];
+    for (let m = 0; m <= 1440; m += 15) {
+      const { b, k } = evalNodes(schedule, m);
+      bPts.push(`${mapX(m).toFixed(1)},${mapYB(b).toFixed(1)}`);
+      wPts.push(`${mapX(m).toFixed(1)},${mapYK(k).toFixed(1)}`);
+    }
+    const bLine = 'M ' + bPts.join(' L '), wLine = 'M ' + wPts.join(' L ');
+    document.getElementById('brightPath').setAttribute('d', bLine);
+    document.getElementById('warmPath').setAttribute('d', wLine);
+    document.getElementById('brightArea').setAttribute('d', `${bLine} L 936,174 L 24,174 Z`);
+    document.getElementById('warmArea').setAttribute('d', `${wLine} L 936,174 L 24,174 Z`);
+  })();
+  const timeScrubber = document.getElementById('timeScrubber');
+  const cTime = document.getElementById('cTime'), cBright = document.getElementById('cBright'), cStrength = document.getElementById('cStrength');
+  const scrubLine = document.getElementById('scrubLine'), scrubDotWarm = document.getElementById('scrubDotWarm'), scrubDotBright = document.getElementById('scrubDotBright');
+  const nodePills = document.querySelectorAll('.node-pill');
+  function updateScrubber(min) {
+    const { b, k } = evalNodes(schedule, min);
+    const strength = Math.max(0, Math.min(100, Math.round(((6500 - k) / 5300) * 100)));
+    cTime.textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+    cBright.textContent = `${b}%`;
+    cStrength.textContent = strength === 0 ? '0% (关) · 6500K' : `${strength}% · ${k}K`;
+    const x = mapX(min);
+    scrubLine.setAttribute('x1', x); scrubLine.setAttribute('x2', x);
+    scrubDotBright.setAttribute('cx', x); scrubDotBright.setAttribute('cy', mapYB(b));
+    scrubDotWarm.setAttribute('cx', x); scrubDotWarm.setAttribute('cy', mapYK(k));
+    let closest = null, bestDist = 9999;
+    nodePills.forEach(p => { const d = Math.abs(Number(p.dataset.min) - min); if (d < bestDist) { bestDist = d; closest = p; } });
+    nodePills.forEach(p => p.classList.toggle('active', p === closest && bestDist <= 45));
+  }
+  timeScrubber.addEventListener('input', () => updateScrubber(Number(timeScrubber.value)));
+  nodePills.forEach(p => p.addEventListener('click', () => { const m = Number(p.dataset.min); timeScrubber.value = m; updateScrubber(m); }));
+  updateScrubber(1260);
+
+  /* 8. Live 1:1 Top Reminder Pill Perimeter Ring Animation */
+  const livePill = document.getElementById('liveReminderPill');
+  const livePillRect = document.getElementById('livePillRingRect');
+  const livePillSub = document.getElementById('livePillSub');
+  const livePillBadge = document.getElementById('livePillBadge');
+  const livePillHint = document.getElementById('livePillHint');
+  let pillTotal = 10.0, pillRem = 7.0, pillHovered = false, pillArmedFullscreen = false;
+  let pillLastTs = performance.now();
+
+  function syncPillGeometry(frac) {
+    const w = livePill.offsetWidth;
+    const h = livePill.offsetHeight;
+    if (w <= 4 || h <= 4) return;
+    const sw = 2.4;
+    const rw = Math.max(1, w + 3 - sw);
+    const rh = Math.max(1, h + 3 - sw);
+    const r = Math.min(26, rh / 2);
+    livePillRect.setAttribute('width', rw.toFixed(1));
+    livePillRect.setAttribute('height', rh.toFixed(1));
+    livePillRect.setAttribute('rx', r.toFixed(1));
+    livePillRect.setAttribute('ry', r.toFixed(1));
+    const perim = 2 * Math.max(0, rw - 2 * r) + 2 * Math.max(0, rh - 2 * r) + 2 * Math.PI * r;
+    const vis = Math.max(0, Math.min(1, frac)) * perim;
+    livePillRect.style.strokeDasharray = `${vis.toFixed(2)} ${(perim + 8).toFixed(2)}`;
+    livePillRect.style.strokeDashoffset = '0';
+  }
+
+  function updatePillText() {
+    const sec = Math.max(1, Math.ceil(pillRem));
+    livePillBadge.textContent = `${sec}s`;
+    livePillSub.textContent = pillHovered
+      ? '已悬停暂停 · 移开鼠标后自动进入全屏远眺'
+      : `${sec} 秒后自动进入全屏远眺（悬停暂停）`;
+  }
+
+  function stepPill(ts) {
+    const dt = Math.min(0.1, Math.max(0, (ts - pillLastTs) / 1000));
+    pillLastTs = ts;
+    if (!pillHovered && !breakModal.classList.contains('open')) {
+      pillRem -= dt;
+      if (pillRem <= 0) {
+        if (pillArmedFullscreen) {
+          pillArmedFullscreen = false;
+          pillRem = pillTotal;
+          livePillHint.textContent = '✦ 20:00 整秒顶部弹出 · 绕胶囊一圈倒计时环 · 鼠标悬停自动暂停防误触';
+          openBreakDemo();
+        } else {
+          pillRem = pillTotal;
+        }
+      }
+      updatePillText();
+      syncPillGeometry(pillRem / pillTotal);
+    }
+    requestAnimationFrame(stepPill);
+  }
+
+  livePill.addEventListener('mouseenter', () => { pillHovered = true; updatePillText(); });
+  livePill.addEventListener('mouseleave', () => { pillHovered = false; pillLastTs = performance.now(); updatePillText(); });
+  document.getElementById('livePillSnooze').addEventListener('click', () => {
+    pillArmedFullscreen = false;
+    pillRem = pillTotal;
+    livePillHint.textContent = '✓ 已延后 4 分钟，倒计时已重置为演示循环';
+    updatePillText(); syncPillGeometry(1);
+  });
+  document.getElementById('livePillSkip').addEventListener('click', () => {
+    pillArmedFullscreen = false;
+    pillRem = pillTotal;
+    livePillHint.textContent = '✓ 已跳过本轮，继续护眼计时（演示已重置）';
+    updatePillText(); syncPillGeometry(1);
+  });
+  document.getElementById('livePillReplayFull').addEventListener('click', () => {
+    pillArmedFullscreen = true;
+    pillRem = 3.0;
+    pillHovered = false;
+    livePillHint.textContent = '✦ 演练模式：3 秒倒计时归零后将自动打开 20s 全屏远眺！';
+    updatePillText(); syncPillGeometry(pillRem / pillTotal);
+  });
+  window.addEventListener('resize', () => syncPillGeometry(pillRem / pillTotal));
+  updatePillText();
+  syncPillGeometry(pillRem / pillTotal);
+  requestAnimationFrame(stepPill);
+
+  /* 9. Smooth Scroll Reveal */
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+</script>
+</body>
+</html>

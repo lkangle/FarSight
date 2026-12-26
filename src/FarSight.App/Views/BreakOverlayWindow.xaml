@@ -1,0 +1,99 @@
+<Window x:Class="FarSight.App.Views.BreakOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#E61D1B18"
+        Foreground="#FFECE9E2"
+        TextOptions.TextRenderingMode="Grayscale"
+        TextOptions.TextFormattingMode="Ideal"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        KeyDown="OnWindowKeyDown">
+    <Grid>
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#F5272521"
+                BorderBrush="#FF3D3933"
+                BorderThickness="1"
+                CornerRadius="24"
+                Padding="48,40">
+            <StackPanel HorizontalAlignment="Center" Width="360">
+                <TextBlock x:Name="OverlayBadgeText"
+                           Text="FAR SIGHT · 20-20-20"
+                           FontSize="11.5"
+                           Foreground="#FFD99B5E"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,18"/>
+
+                <!-- Breathing Countdown Ring -->
+                <Grid Width="172" Height="172" HorizontalAlignment="Center" Margin="0,0,0,22">
+                    <Ellipse Stroke="#FF3D3933" StrokeThickness="7"/>
+                    <Path x:Name="ProgressArc"
+                          Stroke="#FFD99B5E"
+                          StrokeThickness="7"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="CountdownText"
+                                   Text="20"
+                                   FontSize="48"
+                                   FontWeight="Light"
+                                   Foreground="#FFF5F3EE"
+                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="秒后自动恢复"
+                                   FontSize="12"
+                                   Foreground="#FFA8A298"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="OverlayTitleText"
+                           Text="望向 6 米以外的远处"
+                           FontSize="20"
+                           Foreground="#FFF5F3EE"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,8"/>
+
+                <TextBlock x:Name="OverlaySubtitleText"
+                           Text="放松肩颈 · 慢慢眨眼 5 次 · 让睫状肌彻底松弛"
+                           FontSize="13"
+                           Foreground="#FFA8A298"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"
+                           Margin="0,0,0,26"/>
+
+                <Button Content="提前结束（Esc）"
+                        HorizontalAlignment="Center"
+                        Cursor="Hand"
+                        FocusVisualStyle="{x:Null}"
+                        FontSize="12.5"
+                        Foreground="#FFECE9E2"
+                        Click="OnCancelBreakClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd"
+                                    Background="#FF36332E"
+                                    BorderBrush="#FF524D45"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="18,8">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#FF47433C"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#FF6B655B"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.86"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
