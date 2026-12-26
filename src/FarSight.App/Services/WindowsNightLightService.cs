@@ -21,6 +21,7 @@ public sealed class WindowsNightLightService
     private readonly object _sync = new();
     private long _lastWrittenStateTs;
     private long _lastWrittenSettingsTs;
+    private bool _isCurrentlyPreviewing;
 
     public bool IsSupported { get; private set; }
     public bool IsEnabled { get; private set; }
@@ -88,6 +89,7 @@ public sealed class WindowsNightLightService
                 stateKey.SetValue("Data", patched, RegistryValueKind.Binary);
                 _lastWrittenStateTs = NightLightBlobCodec.ReadTimestamp(patched);
                 IsEnabled = enable;
+                if (!enable) _isCurrentlyPreviewing = false;
                 IsSupported = true;
                 return true;
             }
@@ -98,7 +100,7 @@ public sealed class WindowsNightLightService
         }
     }
 
-    public bool SetStrengthPercent(int strengthPercent, bool autoToggleState = true)
+    public bool SetStrengthPercent(int strengthPercent, bool autoToggleState = true, bool isPreviewing = false)
     {
         strengthPercent = Math.Clamp(strengthPercent, 0, 100);
         int kelvin = NightLightBlobCodec.StrengthPercentToKelvin(strengthPercent);
@@ -113,16 +115,38 @@ public sealed class WindowsNightLightService
                     wasEnabled = true;
                 }
 
-                // Always write exact strength (even 0% = 6500K) and pulse PREVIEWING when active
                 if (wasEnabled)
                 {
-                    if (!WriteSettingsInternal(kelvin, previewing: true)) return false;
-                    Thread.Sleep(60);
-                    WriteSettingsInternal(kelvin, previewing: false);
+                    if (isPreviewing)
+                    {
+                        // Live drag mode (same as Windows 11 Settings): single <1ms PREVIEWING=true write, zero sleep!
+                        if (!WriteSettingsInternal(kelvin, previewing: true)) return false;
+                        _isCurrentlyPreviewing = true;
+                    }
+                    else if (_isCurrentlyPreviewing)
+                    {
+                        // Commit after live drag: if final kelvin changed since last preview tick, send 1 brief preview before commit
+                        if (kelvin != CurrentKelvin)
+                        {
+                            if (!WriteSettingsInternal(kelvin, previewing: true)) return false;
+                            Thread.Sleep(35);
+                        }
+                        if (!WriteSettingsInternal(kelvin, previewing: false)) return false;
+                        _isCurrentlyPreviewing = false;
+                    }
+                    else
+                    {
+                        // Single click / non-drag update: standard 60ms PREVIEWING pulse
+                        if (!WriteSettingsInternal(kelvin, previewing: true)) return false;
+                        Thread.Sleep(60);
+                        WriteSettingsInternal(kelvin, previewing: false);
+                        _isCurrentlyPreviewing = false;
+                    }
                 }
                 else
                 {
                     if (!WriteSettingsInternal(kelvin, previewing: false)) return false;
+                    _isCurrentlyPreviewing = false;
                 }
 
                 CurrentKelvin = kelvin;
@@ -174,6 +198,7 @@ public sealed class WindowsNightLightService
                     if (!WriteSettingsInternal(kelvin, previewing: false)) return false;
                 }
 
+                _isCurrentlyPreviewing = false;
                 CurrentKelvin = kelvin;
                 IsEnabled = wasEnabled;
                 IsSupported = true;

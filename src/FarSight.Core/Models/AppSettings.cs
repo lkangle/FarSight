@@ -41,6 +41,11 @@ public sealed class AppSettings
     // Display Brightness & Windows Native Night Light Color Temperature Schedule
     public bool AutoDisplayScheduleEnabled { get; set; } = true;
     /// <summary>
+    /// Automatically adapts the 5 schedule node times across all four seasons using Shanghai solar times
+    /// (31.23°N, 121.47°E, UTC+8) while preserving user Brightness and Kelvin preferences.
+    /// </summary>
+    public bool AutoSeasonalSolarEnabled { get; set; } = true;
+    /// <summary>
     /// Controls Windows 10/11 native Night Light (DWM Hardware CTM) for zero MPO mouse lag and universal compatibility.
     /// </summary>
     public bool EnableColorTempGamma { get; set; } = true;

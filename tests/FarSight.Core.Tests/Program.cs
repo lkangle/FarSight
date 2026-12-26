@@ -28,6 +28,7 @@ internal static class Program
         Run("Default settings trigger 15s lead pill at 19:45 and reach 00:00 at 20:00", Test_DefaultSettings_TriggersReminderAtExact20Min);
         Run("Chromium multi-process audio matches foreground and ignores pure music", Test_ChromiumMultiProcessAudio_AndMusicIgnore);
         Run("First-run adaptive schedule never brightens monitor and keeps daytime 6500K", Test_AdaptiveFirstRunSchedule_NeverBrightensMonitor);
+        Run("Shanghai four-season solar schedule adapts sunrise/sunset across all 365 days", Test_SolarTimeCalculator_ShanghaiSeasons);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
         return _failed == 0 ? 0 : 1;
@@ -286,7 +287,7 @@ internal static class Program
 
     private static void Test_DisplayScheduleCalculator()
     {
-        var settings = new AppSettings(); // Default Auto schedule
+        var settings = new AppSettings { AutoSeasonalSolarEnabled = false }; // Fixed baseline Auto schedule
 
         var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 25, 12, 0, 0), settings);
         Assert(noon.Brightness >= 65 && noon.Brightness <= 68, $"Expected noon brightness 65-68, got {noon.Brightness}");
@@ -560,6 +561,53 @@ internal static class Program
         // Verify daytime noon interpolation stays at 6500K (zero daytime Night Light flash)
         var noon = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 12, 0, 0), new AppSettings());
         Assert(noon.Kelvin == 6500, $"Expected noon Kelvin == 6500, got {noon.Kelvin}");
+    }
+
+    private static void Test_SolarTimeCalculator_ShanghaiSeasons()
+    {
+        // 1. Verify NOAA solar accuracy for Shanghai (31.23°N, 121.47°E, UTC+8) across 4 seasons
+        var (winRise, winSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 12, 22));
+        Assert(winRise >= new TimeSpan(6, 44, 0) && winRise <= new TimeSpan(6, 56, 0), $"Winter sunrise expected ~06:50, got {winRise}");
+        Assert(winSet >= new TimeSpan(16, 50, 0) && winSet <= new TimeSpan(17, 2, 0), $"Winter sunset expected ~16:56, got {winSet}");
+
+        var (sprRise, sprSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 3, 21));
+        Assert(sprRise >= new TimeSpan(5, 50, 0) && sprRise <= new TimeSpan(6, 4, 0), $"Spring sunrise expected ~05:56, got {sprRise}");
+        Assert(sprSet >= new TimeSpan(18, 0, 0) && sprSet <= new TimeSpan(18, 14, 0), $"Spring sunset expected ~18:06, got {sprSet}");
+
+        var (sumRise, sumSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 6, 21));
+        Assert(sumRise >= new TimeSpan(4, 44, 0) && sumRise <= new TimeSpan(4, 58, 0), $"Summer sunrise expected ~04:50, got {sumRise}");
+        Assert(sumSet >= new TimeSpan(18, 55, 0) && sumSet <= new TimeSpan(19, 8, 0), $"Summer sunset expected ~19:01, got {sumSet}");
+
+        var (autRise, autSet) = SolarTimeCalculator.ComputeShanghaiSolarTimes(new DateTime(2026, 9, 23));
+        Assert(autRise >= new TimeSpan(5, 38, 0) && autRise <= new TimeSpan(5, 52, 0), $"Autumn sunrise expected ~05:44, got {autRise}");
+        Assert(autSet >= new TimeSpan(17, 46, 0) && autSet <= new TimeSpan(18, 0, 0), $"Autumn sunset expected ~17:52, got {autSet}");
+
+        // 2. Verify all 365 days of 2026 produce strictly ordered 5 nodes while preserving custom brightness/kelvin
+        var customValues = AppSettings.CreateAdaptiveSchedule(50);
+        for (int day = 0; day < 365; day++)
+        {
+            var d = new DateTime(2026, 1, 1).AddDays(day);
+            var seasonal = SolarTimeCalculator.ApplySeasonalSolarTimes(customValues, d);
+            Assert(seasonal.Count == 5, $"Day {d:yyyy-MM-dd} expected 5 nodes");
+            for (int i = 0; i < 4; i++)
+            {
+                Assert(seasonal[i].TotalMinutes < seasonal[i + 1].TotalMinutes,
+                    $"Day {d:yyyy-MM-dd} node {i} ({seasonal[i].TimeLabel}) must precede node {i + 1} ({seasonal[i + 1].TimeLabel})");
+            }
+            Assert(seasonal[0].Brightness == 50 && seasonal[4].Kelvin == 4800,
+                $"Day {d:yyyy-MM-dd} must preserve user Brightness/Kelvin values");
+            Assert(SolarTimeCalculator.MatchesSeasonalTimes(seasonal, d),
+                $"Day {d:yyyy-MM-dd} must round-trip MatchesSeasonalTimes");
+        }
+
+        // 3. Verify DisplayScheduleCalculator adapts dynamically at 17:30 between Winter vs Summer
+        var settings = new AppSettings { AutoSeasonalSolarEnabled = true };
+        var winter1730 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 12, 26, 17, 30, 0), settings);
+        var summer1730 = DisplayScheduleCalculator.ComputeTarget(new DateTime(2026, 6, 21, 17, 30, 0), settings);
+        Assert(winter1730.Kelvin < 6100 && winter1730.SegmentLabel == "自动 · 傍晚",
+            $"Winter 17:30 should already be warming dusk (<6100K, 自动 · 傍晚), got {winter1730.Kelvin}K / {winter1730.SegmentLabel}");
+        Assert(summer1730.Kelvin == 6500 && summer1730.SegmentLabel == "自动 · 白天",
+            $"Summer 17:30 should remain daytime neutral (6500K, 自动 · 白天), got {summer1730.Kelvin}K / {summer1730.SegmentLabel}");
     }
 
     private sealed class FakeClock : IClock

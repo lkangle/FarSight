@@ -16,7 +16,7 @@ namespace FarSight.App.Views;
 
 public partial class DashboardWindow : Window
 {
-    private static readonly string[] StageNames = { "晨间唤醒", "白天办公", "傍晚日落", "夜间护眼", "深夜防蓝光" };
+    private static readonly string[] StageNames = { "晨间唤醒", "日落前", "傍晚日落", "夜间护眼", "深夜稳态" };
     private static readonly Dictionary<string, string> KnownAppAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["wemeetapp"] = "腾讯会议",
@@ -173,7 +173,9 @@ public partial class DashboardWindow : Window
         {
             HighlightThemeButtons();
             LoadStats();
-            RebuildScheduleRows(ParseScheduleInputs() is { Count: > 0 } cur ? cur : _coordinator.Settings.DisplaySchedule);
+            RebuildScheduleRows(ParseScheduleInputs() is { Count: > 0 } cur
+                ? cur
+                : DisplayScheduleCalculator.GetEffectiveSchedule(DateTime.Today, _coordinator.Settings));
             RebuildAppRuleChips();
             RenderCurveCanvas();
         });
@@ -752,7 +754,7 @@ public partial class DashboardWindow : Window
             _suppressRuleSliders = false;
         }
 
-        RebuildScheduleRows(s.DisplaySchedule);
+        RebuildScheduleRows(DisplayScheduleCalculator.GetEffectiveSchedule(DateTime.Today, s));
         RebuildAppRuleChips();
     }
 
@@ -1013,16 +1015,27 @@ public partial class DashboardWindow : Window
             CurveCanvas.Children.Add(lbl);
         }
 
-        // Build preview schedule from current inputs
+        // Build preview schedule directly from current table inputs (already seasonal-adjusted when active)
         var previewSettings = new AppSettings
         {
             AutoDisplayScheduleEnabled = true,
+            AutoSeasonalSolarEnabled = false,
             ActiveDisplayPreset = "Auto",
             DisplaySchedule = ParseScheduleInputs()
         };
         if (previewSettings.DisplaySchedule.Count == 0)
         {
-            previewSettings.DisplaySchedule = AppSettings.CreateDefaultSchedule();
+            previewSettings.DisplaySchedule = SolarTimeCalculator.ApplySeasonalSolarTimes(
+                AppSettings.CreateDefaultSchedule(), DateTime.Today);
+        }
+
+        if (CurveSeasonSubText != null)
+        {
+            var (_, todaySunset) = SolarTimeCalculator.ComputeShanghaiSolarTimes(DateTime.Today);
+            bool matchesSeasonal = SolarTimeCalculator.MatchesSeasonalTimes(previewSettings.DisplaySchedule, DateTime.Today);
+            CurveSeasonSubText.Text = matchesSeasonal
+                ? $"· 上海四季自适应 · 今日日落 {todaySunset:hh\\:mm}"
+                : $"· 自定义时刻 · 今日日落 {todaySunset:hh\\:mm}";
         }
 
         var brightPts = new PointCollection();
@@ -1611,11 +1624,14 @@ public partial class DashboardWindow : Window
         if (parsed.Count > 0)
         {
             s.DisplaySchedule = parsed;
+            s.AutoSeasonalSolarEnabled = SolarTimeCalculator.MatchesSeasonalTimes(parsed, DateTime.Today);
         }
 
         _coordinator.SaveSettings(s, applyDisplay: true);
         DisplaySaveFeedback.Foreground = ThemeManager.GetBrush("AccentBrush");
-        DisplaySaveFeedback.Text = "✓ 护眼曲线已保存并立即生效";
+        DisplaySaveFeedback.Text = s.AutoSeasonalSolarEnabled
+            ? "✓ 护眼曲线已保存（上海四季自适应）"
+            : "✓ 自定义时刻护眼曲线已保存并生效";
         LoadSidebarMonitor();
         LoadStats();
         RenderCurveCanvas();
@@ -1659,8 +1675,11 @@ public partial class DashboardWindow : Window
 
     private void OnResetScheduleClick(object sender, RoutedEventArgs e)
     {
-        RebuildScheduleRows(AppSettings.CreateDefaultSchedule());
+        RebuildScheduleRows(SolarTimeCalculator.ApplySeasonalSolarTimes(
+            AppSettings.CreateDefaultSchedule(), DateTime.Today));
         AutoScheduleCheck.IsChecked = true;
+        DisplaySaveFeedback.Foreground = ThemeManager.GetBrush("TextMutedBrush");
+        DisplaySaveFeedback.Text = "已恢复上海四季推荐曲线（点击保存生效）";
         RenderCurveCanvas();
     }
 

@@ -372,7 +372,10 @@
                     <Border Grid.Row="1" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassCardBorderBrush}" BorderThickness="1" CornerRadius="18" Padding="16,12" Margin="0,0,0,12">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
-                                <TextBlock Text="24 小时平滑护眼曲线预览" FontSize="13"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="24 小时护眼曲线" FontSize="13"/>
+                                    <TextBlock x:Name="CurveSeasonSubText" Text="· 上海四季自适应" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0"/>
                                     <TextBlock Text="亮度 (%)" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,14,0"/>
@@ -406,7 +409,7 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="阶段" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="4,0,0,0"/>
-                                <TextBlock Grid.Column="1" Text="时间 (HH:mm)" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="节点时刻" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="2" Text="硬件亮度（点击滑动）" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="3" Text="色温（点击滑动）" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="4" Text="色温感观" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="14,0,0,0"/>

@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FarSight.App.Helpers;
 using FarSight.App.Services;
 using FarSight.Core.Engine;
@@ -10,18 +12,76 @@ namespace FarSight.App.Views;
 
 public partial class TrayFlyoutWindow : Window
 {
+    private const int BrightnessThrottleMs = 80;
+    private const int NightLightThrottleMs = 45;
+    private const int IdleCommitDebounceMs = 360;
+
     private readonly AppCoordinator _coordinator;
     private readonly Action<int> _openDashboardTab;
+    private readonly DispatcherTimer _brightnessThrottleTimer;
+    private readonly DispatcherTimer _nightLightThrottleTimer;
+    private readonly DispatcherTimer _brightnessCommitTimer;
+    private readonly DispatcherTimer _nightLightCommitTimer;
     private bool _suppressSliderEvents = true;
     private bool _allowAutoHide = true;
     private bool _isWarmingUp;
     private bool _hasRenderedFirstFrame;
     private string? _lastHighlightedPreset;
+    private long _lastBrightnessPreviewTick;
+    private long _lastNightLightPreviewTick;
+    private int _pendingBrightnessVal = -1;
+    private int _pendingNightLightPct = -1;
+    private bool _brightnessDirty;
+    private bool _nightLightDirty;
 
     public TrayFlyoutWindow(AppCoordinator coordinator, Action<int> openDashboardTab)
     {
         _coordinator = coordinator;
         _openDashboardTab = openDashboardTab;
+
+        _brightnessThrottleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(BrightnessThrottleMs) };
+        _brightnessThrottleTimer.Tick += (_, _) =>
+        {
+            _brightnessThrottleTimer.Stop();
+            if (_pendingBrightnessVal >= 0)
+            {
+                _lastBrightnessPreviewTick = Environment.TickCount64;
+                _coordinator.PreviewManualBrightness(_pendingBrightnessVal);
+            }
+        };
+
+        _nightLightThrottleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(NightLightThrottleMs) };
+        _nightLightThrottleTimer.Tick += (_, _) =>
+        {
+            _nightLightThrottleTimer.Stop();
+            if (_pendingNightLightPct >= 0)
+            {
+                _lastNightLightPreviewTick = Environment.TickCount64;
+                _coordinator.PreviewManualNightLightStrength(_pendingNightLightPct);
+            }
+        };
+
+        // Auto-commit when adjusted via keyboard arrows or mouse wheel (without MouseUp)
+        _brightnessCommitTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(IdleCommitDebounceMs) };
+        _brightnessCommitTimer.Tick += (_, _) =>
+        {
+            _brightnessCommitTimer.Stop();
+            if (_brightnessDirty && Mouse.LeftButton != MouseButtonState.Pressed)
+            {
+                CommitBrightnessDrag();
+            }
+        };
+
+        _nightLightCommitTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(IdleCommitDebounceMs) };
+        _nightLightCommitTimer.Tick += (_, _) =>
+        {
+            _nightLightCommitTimer.Stop();
+            if (_nightLightDirty && Mouse.LeftButton != MouseButtonState.Pressed)
+            {
+                CommitNightLightDrag();
+            }
+        };
+
         InitializeComponent();
         _suppressSliderEvents = false;
         SourceInitialized += (_, _) =>
@@ -277,6 +337,8 @@ public partial class TrayFlyoutWindow : Window
 
     private void OnWindowDeactivated(object? sender, EventArgs e)
     {
+        // Always commit any in-flight drag preview before hiding so Night Light PREVIEWING never stays open
+        FlushPendingSliderCommits();
         if (_allowAutoHide && IsVisible)
         {
             // Since AllowsTransparency=False (no WS_EX_LAYERED), Hide() has ZERO DWM overhead
@@ -285,14 +347,38 @@ public partial class TrayFlyoutWindow : Window
         }
     }
 
+    private void FlushPendingSliderCommits()
+    {
+        if (_brightnessDirty) CommitBrightnessDrag();
+        if (_nightLightDirty) CommitNightLightDrag();
+    }
+
     private void OnBrightnessSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppressSliderEvents || !IsLoaded) return;
         int val = (int)Math.Round(e.NewValue);
         BrightnessValueText.Text = $"{val}%";
-        // Defer actual HDMI DDC/CI hardware call until MouseUp so moving the mouse NEVER hits 70ms I2C stalls!
         HighlightPresetButton("Custom");
-        ScheduleHintText.Text = "松手后写入显示器亮度";
+        ScheduleHintText.Text = "当前策略：自定义";
+
+        _pendingBrightnessVal = val;
+        _brightnessDirty = true;
+
+        // Leading + trailing 80ms throttle -> smooth live DDC/CI dimming on background thread, zero UI stall
+        long now = Environment.TickCount64;
+        if (now - _lastBrightnessPreviewTick >= BrightnessThrottleMs)
+        {
+            _brightnessThrottleTimer.Stop();
+            _lastBrightnessPreviewTick = now;
+            _coordinator.PreviewManualBrightness(val);
+        }
+        else if (!_brightnessThrottleTimer.IsEnabled)
+        {
+            _brightnessThrottleTimer.Start();
+        }
+
+        _brightnessCommitTimer.Stop();
+        _brightnessCommitTimer.Start();
     }
 
     private void OnKelvinSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -301,20 +387,62 @@ public partial class TrayFlyoutWindow : Window
         int pct = (int)Math.Round(e.NewValue);
         int kelvin = NightLightBlobCodec.StrengthPercentToKelvin(pct);
         KelvinValueText.Text = $"强度 {pct}% · {kelvin}K";
+        if (pct > 0)
+        {
+            NightLightToggleBtn.Content = "已开启";
+            NightLightToggleBtn.Foreground = ThemeManager.GetBrush("WarmAccentBrush");
+        }
         HighlightPresetButton("Custom");
-        ScheduleHintText.Text = "松手后同步至 Win11 夜间模式";
+        ScheduleHintText.Text = "当前策略：自定义";
+
+        _pendingNightLightPct = pct;
+        _nightLightDirty = true;
+
+        // Leading + trailing 45ms throttle -> <1ms Win11 PREVIEWING=true live warmth shift on background thread
+        long now = Environment.TickCount64;
+        if (now - _lastNightLightPreviewTick >= NightLightThrottleMs)
+        {
+            _nightLightThrottleTimer.Stop();
+            _lastNightLightPreviewTick = now;
+            _coordinator.PreviewManualNightLightStrength(pct);
+        }
+        else if (!_nightLightThrottleTimer.IsEnabled)
+        {
+            _nightLightThrottleTimer.Start();
+        }
+
+        _nightLightCommitTimer.Stop();
+        _nightLightCommitTimer.Start();
     }
 
-    private void OnBrightnessSliderMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void OnBrightnessSliderMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (_suppressSliderEvents || !IsLoaded) return;
+        CommitBrightnessDrag();
+    }
+
+    private void OnKelvinSliderMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_suppressSliderEvents || !IsLoaded) return;
+        CommitNightLightDrag();
+    }
+
+    private void CommitBrightnessDrag()
+    {
+        _brightnessThrottleTimer.Stop();
+        _brightnessCommitTimer.Stop();
+        _brightnessDirty = false;
+        _pendingBrightnessVal = -1;
         _coordinator.SetManualBrightness((int)Math.Round(BrightnessSlider.Value), saveToDisk: true, recordEvent: true);
         ScheduleHintText.Text = "当前策略：自定义";
     }
 
-    private void OnKelvinSliderMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void CommitNightLightDrag()
     {
-        if (_suppressSliderEvents || !IsLoaded) return;
+        _nightLightThrottleTimer.Stop();
+        _nightLightCommitTimer.Stop();
+        _nightLightDirty = false;
+        _pendingNightLightPct = -1;
         int pct = (int)Math.Round(KelvinSlider.Value);
         _coordinator.SetManualNightLightStrength(pct, saveToDisk: true, recordEvent: true);
         RefreshDisplayControls();

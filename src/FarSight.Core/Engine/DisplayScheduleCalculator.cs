@@ -8,6 +8,20 @@ namespace FarSight.Core.Engine;
 /// </summary>
 public static class DisplayScheduleCalculator
 {
+    public static List<SchedulePoint> GetEffectiveSchedule(DateTime now, AppSettings settings)
+    {
+        var ordered = settings.DisplaySchedule
+            .OrderBy(p => p.TotalMinutes)
+            .ToList();
+
+        if (settings.AutoSeasonalSolarEnabled && ordered.Count == 5)
+        {
+            return SolarTimeCalculator.ApplySeasonalSolarTimes(ordered, now);
+        }
+
+        return ordered;
+    }
+
     public static DisplayTarget ComputeTarget(DateTime now, AppSettings settings)
     {
         switch (settings.ActiveDisplayPreset)
@@ -33,9 +47,7 @@ public static class DisplayScheduleCalculator
                 "手动");
         }
 
-        var points = settings.DisplaySchedule
-            .OrderBy(p => p.TotalMinutes)
-            .ToList();
+        var points = GetEffectiveSchedule(now, settings);
 
         if (points.Count == 1)
         {
@@ -75,6 +87,8 @@ public static class DisplayScheduleCalculator
         }
 
         // Between two schedule points
+        double duskStart = points.Count >= 5 ? points[1].TotalMinutes : 17.5 * 60;
+        double nightStart = points.Count >= 5 ? points[3].TotalMinutes : 20.5 * 60;
         for (int i = 0; i < points.Count - 1; i++)
         {
             var a = points[i];
@@ -83,9 +97,9 @@ public static class DisplayScheduleCalculator
             {
                 double span = Math.Max(1.0, b.TotalMinutes - a.TotalMinutes);
                 double t = (currentMinutes - a.TotalMinutes) / span;
-                string label = currentMinutes < 17.5 * 60
+                string label = currentMinutes < duskStart
                     ? "自动 · 白天"
-                    : currentMinutes < 20.5 * 60
+                    : currentMinutes < nightStart
                         ? "自动 · 傍晚"
                         : "自动 · 夜间";
                 return Interpolate(a, b, t, label);

@@ -142,6 +142,35 @@ public sealed class AppCoordinator : IDisposable
     public void SkipCycle() => _engine.SkipCycle();
     public void TogglePause() => _engine.TogglePause();
 
+    /// <summary>
+    /// Live-drag preview for DDC/CI hardware brightness: coalesces on the background worker with ZERO UI block,
+    /// ZERO disk write, and ZERO telemetry spam.
+    /// </summary>
+    public void PreviewManualBrightness(int percent)
+    {
+        percent = Math.Clamp(percent, 0, 100);
+        _settings.ActiveDisplayPreset = "Custom";
+        _settings.AutoDisplayScheduleEnabled = false;
+        _settings.ManualBrightness = percent;
+        _currentScheduleLabel = "自定义";
+        _displayController.SetBrightness(percent, immediate: true);
+    }
+
+    /// <summary>
+    /// Live-drag preview for Win11 Night Light strength: writes PREVIEWING=true (~0.5ms on background worker)
+    /// for butter-smooth real-time warmth shifting with ZERO disk write and ZERO telemetry spam.
+    /// </summary>
+    public void PreviewManualNightLightStrength(int strengthPercent)
+    {
+        strengthPercent = Math.Clamp(strengthPercent, 0, 100);
+        int kelvin = NightLightBlobCodec.StrengthPercentToKelvin(strengthPercent);
+        _settings.ActiveDisplayPreset = "Custom";
+        _settings.AutoDisplayScheduleEnabled = false;
+        _settings.ManualKelvin = kelvin;
+        _currentScheduleLabel = "自定义";
+        _displayController.SetNightLightStrengthAsync(strengthPercent, isPreviewing: true);
+    }
+
     public void SetManualBrightness(int percent, bool saveToDisk = true, bool recordEvent = true)
     {
         percent = Math.Clamp(percent, 0, 100);
@@ -177,8 +206,8 @@ public sealed class AppCoordinator : IDisposable
         _settings.ManualKelvin = kelvin;
         _currentScheduleLabel = "自定义";
 
-        // Optimistic immediate UI update + 0ms background Night Light 60ms pulse (zero UI thread stall!)
-        _displayController.SetNightLightStrengthAsync(strengthPercent);
+        // Commit final Night Light strength (PREVIEWING=false) + async disk persistence
+        _displayController.SetNightLightStrengthAsync(strengthPercent, isPreviewing: false);
         if (saveToDisk)
         {
             SaveSettingsAsync();

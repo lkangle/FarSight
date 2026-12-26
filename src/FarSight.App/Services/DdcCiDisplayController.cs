@@ -25,6 +25,7 @@ public sealed class DdcCiDisplayController : IDisplayController
     private int? _pendingBrightness;
     private int? _pendingKelvin;
     private int? _pendingStrengthPercent;
+    private bool _pendingStrengthPreviewing;
     private bool? _pendingNightLightToggle;
     private bool _immediateWorkerWake;
     private int _activeHardwareOps;
@@ -89,7 +90,7 @@ public sealed class DdcCiDisplayController : IDisplayController
         return true;
     }
 
-    public bool SetNightLightStrengthAsync(int strengthPercent)
+    public bool SetNightLightStrengthAsync(int strengthPercent, bool isPreviewing = false)
     {
         strengthPercent = Math.Clamp(strengthPercent, 0, 100);
         int kelvin = NightLightBlobCodec.StrengthPercentToKelvin(strengthPercent);
@@ -99,6 +100,7 @@ public sealed class DdcCiDisplayController : IDisplayController
             _currentKelvin = kelvin;
             _lastAppliedKelvin = kelvin;
             _pendingStrengthPercent = strengthPercent;
+            _pendingStrengthPreviewing = isPreviewing;
             _pendingKelvin = null;
             _pendingNightLightToggle = null;
             _immediateWorkerWake = true;
@@ -350,6 +352,7 @@ public sealed class DdcCiDisplayController : IDisplayController
             int? targetB;
             int? targetK;
             int? targetStrength;
+            bool targetStrengthPreview;
             bool? targetToggle;
             lock (_sync)
             {
@@ -359,13 +362,15 @@ public sealed class DdcCiDisplayController : IDisplayController
                 _pendingKelvin = null;
                 targetStrength = _pendingStrengthPercent;
                 _pendingStrengthPercent = null;
+                targetStrengthPreview = _pendingStrengthPreviewing;
+                _pendingStrengthPreviewing = false;
                 targetToggle = _pendingNightLightToggle;
                 _pendingNightLightToggle = null;
             }
 
             try
             {
-                // Run Night Light first (~60ms) before DDC/CI (~70ms) so color temperature responds instantaneously
+                // Run Night Light first (<1ms in live preview / ~60ms commit) before DDC/CI (~40-70ms)
                 if (targetToggle.HasValue)
                 {
                     if (_nightLight.SetEnabled(targetToggle.Value))
@@ -380,7 +385,7 @@ public sealed class DdcCiDisplayController : IDisplayController
                 }
                 else if (targetStrength.HasValue)
                 {
-                    if (_nightLight.SetStrengthPercent(targetStrength.Value, autoToggleState: true))
+                    if (_nightLight.SetStrengthPercent(targetStrength.Value, autoToggleState: true, isPreviewing: targetStrengthPreview))
                     {
                         lock (_sync)
                         {

@@ -1120,7 +1120,7 @@
       <div>
         <div class="eyebrow">
           <span class="dot"></span>
-          <span>专为高频盯屏开发者打造 · 仅 0.77 MB 单文件便携运行</span>
+          <span>专为高频盯屏开发者打造 · 仅 0.78 MB 单文件便携运行</span>
         </div>
         <h1>
           远眺一瞬，<br />
@@ -1139,7 +1139,7 @@
         </div>
 
         <div class="hero-stats">
-          <div class="mini-stat"><div class="val warm">0.77 MB</div><div class="lbl">单文件零依赖</div></div>
+          <div class="mini-stat"><div class="val warm">0.78 MB</div><div class="lbl">单文件零依赖</div></div>
           <div class="mini-stat"><div class="val">0.0 ms</div><div class="lbl">后台静默 CPU</div></div>
           <div class="mini-stat"><div class="val">2 ms</div><div class="lbl">预热托盘瞬开</div></div>
           <div class="mini-stat"><div class="val">0%</div><div class="lbl">鼠标 MPO 干扰</div></div>
@@ -1407,7 +1407,10 @@
 
               <div class="app-card" style="padding:12px 16px;">
                 <div class="app-card-head" style="margin-bottom:6px;">
-                  <span class="app-card-title">24 小时平滑护眼曲线预览</span>
+                  <div>
+                    <span class="app-card-title">24 小时护眼曲线</span>
+                    <span class="app-card-sub" id="appCurveSeasonSub" style="margin-left:6px;">· 上海四季自适应</span>
+                  </div>
                   <div class="ov-legend" style="font-size:11px;color:var(--text-secondary);">
                     <span><i style="background:var(--accent);"></i>亮度 (%)</span>
                     <span><i style="background:var(--warm);"></i>色温 (K)</span>
@@ -1431,7 +1434,7 @@
 
               <div class="app-card" style="padding:12px 16px;flex:1;display:flex;flex-direction:column;">
                 <div class="sched-header">
-                  <span>阶段</span><span>时间 (HH:mm)</span><span>硬件亮度（点击滑动）</span><span>色温（点击滑动）</span><span>色温感观</span>
+                  <span>阶段</span><span>节点时刻</span><span>硬件亮度（点击滑动）</span><span>色温（点击滑动）</span><span>色温感观</span>
                 </div>
                 <div class="sched-table" id="appSchedTable"></div>
                 <div class="sched-actions" style="margin-top:auto;">
@@ -1599,7 +1602,7 @@
         <div class="curve-top">
           <div>
             <div style="font-size:15px;font-weight:600;">拖动时间轴 · 实时预览任意时刻亮度与 Win11 夜间强度</div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">软件按 5 个关键节点线性平滑插值，夜间进入平台期直至次日晨间唤醒</div>
+            <div id="curveSeasonDesc" style="font-size:12px;color:var(--text-muted);margin-top:3px;">内置离线上海四季天文算法（31.23°N, 121.47°E），全年 365 天随真实日出日落自动偏移，白天保持 6500K 原色</div>
           </div>
           <div class="curve-readout">
             <div class="readout-pill"><span class="k">时刻</span><span class="v" id="cTime">21:00</span></div>
@@ -1641,12 +1644,12 @@
           <input type="range" min="0" max="1439" value="1260" id="timeScrubber" class="fs-slider" style="margin-bottom:0;--thumb-color:var(--accent);" />
         </div>
 
-        <div class="curve-nodes">
-          <div class="node-pill" data-min="510"><div class="n-stage">晨间唤醒</div><div class="n-time">08:30</div><div class="n-meta">68% · 6500K</div></div>
-          <div class="node-pill" data-min="1050"><div class="n-stage">白天办公</div><div class="n-time">17:30</div><div class="n-meta">65% · 6300K</div></div>
-          <div class="node-pill" data-min="1170"><div class="n-stage">傍晚日落</div><div class="n-time">19:30</div><div class="n-meta">58% · 5800K</div></div>
-          <div class="node-pill active" data-min="1260"><div class="n-stage">夜间护眼</div><div class="n-time">21:00</div><div class="n-meta">52% · 5300K</div></div>
-          <div class="node-pill" data-min="1380"><div class="n-stage">深夜防蓝光</div><div class="n-time">23:00</div><div class="n-meta">45% · 4800K</div></div>
+        <div class="curve-nodes" id="curveNodePills">
+          <div class="node-pill" data-idx="0" data-min="470"><div class="n-stage">晨间唤醒</div><div class="n-time">07:50</div><div class="n-meta">68% · 6500K</div></div>
+          <div class="node-pill" data-idx="1" data-min="990"><div class="n-stage">日落前</div><div class="n-time">16:30</div><div class="n-meta">65% · 6500K</div></div>
+          <div class="node-pill" data-idx="2" data-min="1065"><div class="n-stage">傍晚日落</div><div class="n-time">17:45</div><div class="n-meta">58% · 5800K</div></div>
+          <div class="node-pill active" data-idx="3" data-min="1260"><div class="n-stage">夜间护眼</div><div class="n-time">21:00</div><div class="n-meta">52% · 5300K</div></div>
+          <div class="node-pill" data-idx="4" data-min="1380"><div class="n-stage">深夜稳态</div><div class="n-time">23:00</div><div class="n-meta">45% · 4800K</div></div>
         </div>
       </div>
     </section>
@@ -1665,8 +1668,8 @@
             <div class="card-icon">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             </div>
-            <h3>真正接管 Win11 原生夜间模式 · 彻底告别鼠标卡顿</h3>
-            <p>传统护眼软件调用古老的 GDI <code>SetDeviceGammaRamp</code>，在 Windows 11 + NVIDIA 显卡上会破坏 MPO 硬件光标合成平面，造成鼠标发黏。FarSight 直接通过 Bond CompactBinary 协议接管系统原生夜间模式（开关 + 0～100% 强度），100% 通用且零鼠标延迟。</p>
+            <h3>真正接管 Win11 原生夜间模式 · 实时拖动零卡顿</h3>
+            <p>传统护眼软件调用古老的 GDI <code>SetDeviceGammaRamp</code>，在 Windows 11 + NVIDIA 显卡上会破坏 MPO 硬件光标合成平面。FarSight 直接通过 Bond CompactBinary 协议接管系统原生夜间模式（含 45ms 节流实时 <code>PREVIEWING</code> 拖动预览），搭配后台合并队列 DDC/CI 调光，100% 通用且零鼠标延迟。</p>
           </div>
           <div class="compare-box">
             <div class="cmp-item bad">
@@ -1706,7 +1709,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </div>
             <h3>进程级音频感知 · 懂会议，也懂后台听歌</h3>
-            <p>基于 Windows Core Audio 会话级检测：前台看视频/开会时防误判离座；后台挂着 18 款主流纯音乐软件或最小化浏览器放歌时，人离座 60 秒照常判定自然休息。一体化应用选择器一键增删。</p>
+            <p>基于 Windows Core Audio 会话级检测：前台看视频/开会时防误判离座；后台挂着 18 款主流纯音乐软件或最小化浏览器放歌时，人离座满 2 分钟照常判定自然休息。一体化应用选择器一键增删。</p>
           </div>
           <div class="chip-cloud">
             <span class="app-chip"><span class="dot-sm"></span>网易云音乐</span>
@@ -1746,9 +1749,9 @@
               <p>纯 .NET 6 WPF 原生单文件发布，无 Electron、无 WebView2、无 NVIDIA D3D9 驱动加载，搭配 <code>DWMWA_CLOAK</code> 首帧防闪与静默预热，开机常驻毫无存在感。</p>
             </div>
             <div class="perf-grid" style="margin-top:0;grid-template-columns:repeat(3,1fr);">
-              <div class="perf-tile"><div class="p-num">0.77 MB</div><div class="p-lbl">单文件可执行体积</div></div>
+              <div class="perf-tile"><div class="p-num">0.78 MB</div><div class="p-lbl">单文件可执行体积</div></div>
               <div class="perf-tile"><div class="p-num">2 ms</div><div class="p-lbl">预热后托盘瞬开</div></div>
-              <div class="perf-tile"><div class="p-num">12 / 12</div><div class="p-lbl">状态机自动化测试</div></div>
+              <div class="perf-tile"><div class="p-num">16 / 16</div><div class="p-lbl">核心自动化单元测试</div></div>
             </div>
           </div>
         </div>
@@ -1886,11 +1889,11 @@
     },
     {
       title: '亮度与色温',
-      sub: '24 小时平滑护眼曲线、DDC/CI 硬件背光与 Win11 原生夜间模式',
+      sub: '上海四季日落自适应曲线、DDC/CI 硬件背光与 Win11 原生夜间模式',
       points: [
-        { t: '顶部三开关实时生效', d: '自动曲线、联动色温与远眺柔暗开关点击即实时生效，无需再点保存。' },
-        { t: '5 节点平滑曲线预览', d: '按 ISO 9241-303 标定的 5 个时间节点，点击亮度或色温数字即可微调并实时重绘曲线。' },
-        { t: '零鼠标 MPO 延迟', d: '彻底弃用旧式 SetDeviceGammaRamp，高刷屏办公与游戏全程丝滑无拖影。' }
+        { t: '离线上海四季天文自适应', d: '内置 NOAA 太阳算法（31.23°N, 121.47°E），全年 365 天随真实日落自动调整变暖时刻，白天保持 6500K 原色。' },
+        { t: '托盘滑块实时拖动调光', d: 'DDC/CI 80ms 后台最新值合并 + Win11 原生 45ms PREVIEWING 预览，拖动即变、绝不卡 UI 与鼠标。' },
+        { t: '首次启动不刺眼', d: '新设备首启自动向下锚定当前显示器物理亮度，保留已有夜间模式，绝不突兀调亮屏幕。' }
       ]
     },
     {
@@ -2031,13 +2034,48 @@
     sw.addEventListener('click', () => { sw.classList.toggle('on'); flashAutoSave(); });
   });
 
-  const DEFAULT_APP_NODES = [
-    { stage: '晨间唤醒', time: '08:30', min: 510,  b: 68, k: 6500, feel: '标准白光' },
-    { stage: '白天办公', time: '17:30', min: 1050, b: 65, k: 6300, feel: '清透日间' },
-    { stage: '傍晚日落', time: '19:30', min: 1170, b: 58, k: 5800, feel: '轻柔暖光' },
-    { stage: '夜间护眼', time: '21:00', min: 1260, b: 52, k: 5300, feel: '柔和护眼' },
-    { stage: '深夜防蓝光', time: '23:00', min: 1380, b: 42, k: 4800, feel: '深夜暖黄' }
-  ];
+  /* Pure offline NOAA solar calculator for Shanghai (31.2304°N, 121.4737°E, UTC+8) */
+  function computeShanghaiSolar(date) {
+    const start = new Date(date.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((date - start) / 86400000);
+    const isLeap = (date.getFullYear() % 4 === 0 && date.getFullYear() % 100 !== 0) || (date.getFullYear() % 400 === 0);
+    const gamma = (2 * Math.PI / (isLeap ? 366 : 365)) * (dayOfYear - 1);
+    const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+      - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+    const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+      - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+      - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+    const latRad = 31.2304 * Math.PI / 180;
+    const zenithRad = 90.833 * Math.PI / 180;
+    const cosHa = Math.max(-1, Math.min(1, (Math.cos(zenithRad) / (Math.cos(latRad) * Math.cos(decl))) - Math.tan(latRad) * Math.tan(decl)));
+    const haDeg = Math.acos(cosHa) * 180 / Math.PI;
+    const solarNoon = 720 - 4 * 121.4737 - eqTime + 8 * 60;
+    const sunrise = Math.round(Math.max(0, Math.min(1439, solarNoon - 4 * haDeg)));
+    const sunset = Math.round(Math.max(0, Math.min(1439, solarNoon + 4 * haDeg)));
+    const r5 = m => Math.round(m / 5) * 5;
+    const fmt = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const n0 = r5(Math.max(420, Math.min(495, sunrise + 60)));
+    const n1 = r5(Math.max(n0 + 180, Math.min(1140, sunset - 30)));
+    const n2 = r5(Math.max(n1 + 60, Math.min(1215, sunset + 45)));
+    const n3 = r5(Math.max(1260, n2 + 45));
+    const n4 = r5(Math.min(1435, Math.max(1380, n3 + 60)));
+    return {
+      sunsetStr: fmt(sunset),
+      nodes: [
+        { stage: '晨间唤醒', time: fmt(n0), min: n0, b: 68, k: 6500, feel: '标准白光' },
+        { stage: '日落前',   time: fmt(n1), min: n1, b: 65, k: 6500, feel: '清透原色' },
+        { stage: '傍晚日落', time: fmt(n2), min: n2, b: 58, k: 5800, feel: '轻柔暖光' },
+        { stage: '夜间护眼', time: fmt(n3), min: n3, b: 52, k: 5300, feel: '柔和护眼' },
+        { stage: '深夜稳态', time: fmt(n4), min: n4, b: 45, k: 4800, feel: '深夜暖黄' }
+      ]
+    };
+  }
+  const TODAY_SHANGHAI = computeShanghaiSolar(new Date());
+  const DEFAULT_APP_NODES = TODAY_SHANGHAI.nodes;
+  const appCurveSeasonSub = document.getElementById('appCurveSeasonSub');
+  if (appCurveSeasonSub) appCurveSeasonSub.textContent = `· 上海四季自适应 · 今日日落 ${TODAY_SHANGHAI.sunsetStr}`;
+  const curveSeasonDesc = document.getElementById('curveSeasonDesc');
+  if (curveSeasonDesc) curveSeasonDesc.textContent = `内置离线上海四季天文算法（31.23°N, 121.47°E）· 今日日落 ${TODAY_SHANGHAI.sunsetStr}，全年 365 天随真实季节自动偏移`;
   let appNodes = DEFAULT_APP_NODES.map(x => ({ ...x }));
   const appSchedTable = document.getElementById('appSchedTable');
   const sbMonitorText = document.getElementById('sbMonitorText');
@@ -2330,11 +2368,16 @@
     if (e.key === 'Escape' && breakModal.classList.contains('open')) closeBreakDemo();
   });
 
-  /* 7. Interactive 24h Curve Section */
-  const schedule = [
-    { min: 510, b: 68, k: 6500 }, { min: 1050, b: 65, k: 6300 },
-    { min: 1170, b: 58, k: 5800 }, { min: 1260, b: 52, k: 5300 }, { min: 1380, b: 45, k: 4800 }
-  ];
+  /* 7. Interactive 24h Curve Section (Synced with Shanghai Seasonal Solar Times) */
+  const schedule = TODAY_SHANGHAI.nodes.map(n => ({ min: n.min, b: n.b, k: n.k }));
+  document.querySelectorAll('#curveNodePills .node-pill').forEach((pill, i) => {
+    const n = TODAY_SHANGHAI.nodes[i];
+    if (!n) return;
+    pill.dataset.min = String(n.min);
+    pill.querySelector('.n-stage').textContent = n.stage;
+    pill.querySelector('.n-time').textContent = n.time;
+    pill.querySelector('.n-meta').textContent = `${n.b}% · ${n.k}K`;
+  });
   const mapX = m => 24 + (m / 1440) * 912;
   const mapYB = b => 174 - (b / 100) * 150;
   const mapYK = k => 174 - ((k - 3200) / 3300) * 150;
