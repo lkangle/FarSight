@@ -11,6 +11,11 @@ public sealed class AppSettings
     public bool EnableLongBreak { get; set; } = true;
     public int LongBreakIntervalMinutes { get; set; } = 60;
     public int LongBreakDurationMinutes { get; set; } = 5;
+    /// <summary>
+    /// Minutes spent away via PC sleep/hibernate or screen lock/power-off before resetting the long-break accumulator.
+    /// Does NOT reset on normal keyboard/mouse idle so reading or watching silently never accidentally clears long-break progress.
+    /// </summary>
+    public int LongBreakAwayResetMinutes { get; set; } = 10;
 
     /// <summary>
     /// Continuous keyboard/mouse idle seconds (when no audio/fullscreen DND) before treating as genuine away & resetting micro-break.

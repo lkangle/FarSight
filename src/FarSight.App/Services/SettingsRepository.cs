@@ -61,6 +61,11 @@ public sealed class SettingsRepository
                     loaded.SmartTypingDelayMaxSeconds = 0;
                     migrated = true;
                 }
+                if (loaded.LongBreakAwayResetMinutes <= 0)
+                {
+                    loaded.LongBreakAwayResetMinutes = 10;
+                    migrated = true;
+                }
                 if (migrated)
                 {
                     Save(loaded);

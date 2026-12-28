@@ -109,6 +109,17 @@ public sealed class WindowsNightLightService
             try
             {
                 bool wasEnabled = ReadEnabledInternal();
+                if (autoToggleState && strengthPercent == 0 && !isPreviewing)
+                {
+                    // Dragging/committing strength to 0% (6500K) cleanly turns Night Light OFF
+                    if (!WriteSettingsInternal(kelvin, previewing: false)) return false;
+                    _isCurrentlyPreviewing = false;
+                    SetEnabledInternal(false);
+                    CurrentKelvin = kelvin;
+                    IsEnabled = false;
+                    IsSupported = true;
+                    return true;
+                }
                 if (autoToggleState && strengthPercent > 0 && !wasEnabled)
                 {
                     SetEnabledInternal(true);
@@ -175,7 +186,16 @@ public sealed class WindowsNightLightService
                 // At neutral daytime (~6500K), cleanly turn Night Light OFF without wiping the user's saved strength
                 if (autoToggleState && kelvin >= 6450)
                 {
-                    return SetEnabledInternal(false);
+                    // Clear any lingering PREVIEWING flag in settings so DWM never holds a stale warm LUT
+                    ClearPreviewingFlagIfSet();
+                    bool disabled = SetEnabledInternal(false);
+                    if (disabled)
+                    {
+                        _isCurrentlyPreviewing = false;
+                        IsEnabled = false;
+                        IsSupported = true;
+                    }
+                    return disabled;
                 }
 
                 // Ensure Night Light is ON first if autoToggleState is requested
@@ -236,6 +256,26 @@ public sealed class WindowsNightLightService
         _lastWrittenStateTs = NightLightBlobCodec.ReadTimestamp(patched);
         IsEnabled = enable;
         return true;
+    }
+
+    private void ClearPreviewingFlagIfSet()
+    {
+        try
+        {
+            using var settingsKey = Registry.CurrentUser.OpenSubKey(SettingsRegPath, writable: true);
+            if (settingsKey?.GetValue("Data") is not byte[] settingsData) return;
+            if (!NightLightBlobCodec.IsPreviewing(settingsData)) return;
+            if (!NightLightBlobCodec.TryDecodeKelvin(settingsData, out int savedKelvin)) savedKelvin = CurrentKelvin;
+
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var patched = NightLightBlobCodec.PatchKelvin(settingsData, savedKelvin, now, previewing: false, _lastWrittenSettingsTs);
+            if (patched != null)
+            {
+                settingsKey.SetValue("Data", patched, RegistryValueKind.Binary);
+                _lastWrittenSettingsTs = NightLightBlobCodec.ReadTimestamp(patched);
+            }
+        }
+        catch { }
     }
 
     private bool WriteSettingsInternal(int kelvin, bool previewing)

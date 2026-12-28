@@ -82,6 +82,7 @@ public partial class DashboardWindow : Window
     private bool _isDayView = true;
     private bool _allowRealClose;
     private DateTime _selectedDate = DateTime.Now.Date;
+    private DateTime _lastKnownToday = DateTime.Now.Date;
 
     public DashboardWindow(AppCoordinator coordinator)
     {
@@ -107,15 +108,7 @@ public partial class DashboardWindow : Window
         _rulesFeedbackResetTimer.Tick += (_, _) =>
         {
             _rulesFeedbackResetTimer.Stop();
-            SaveFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-            SaveFeedbackText.Text = "修改自动生效";
-            AppsFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-            AppsFeedbackText.Text = "修改自动生效";
-            if (GeneralFeedbackText != null)
-            {
-                GeneralFeedbackText.Foreground = ThemeManager.GetBrush("TextMutedBrush");
-                GeneralFeedbackText.Text = "修改自动生效";
-            }
+            ResetTransientFeedbackLabels();
         };
 
         SourceInitialized += (_, _) =>
@@ -146,7 +139,9 @@ public partial class DashboardWindow : Window
             FlushPendingRulesAutoSave();
             if (!_allowRealClose)
             {
-                // Hide to tray instead of tearing down visual tree so reopening Settings is instant (~3ms)
+                // Hide to tray instead of tearing down visual tree so reopening Settings is instant (~3ms),
+                // while clearing transient view state so reopening feels like a freshly opened window.
+                ResetTransientViewState();
                 e.Cancel = true;
                 Hide();
             }
@@ -256,6 +251,48 @@ public partial class DashboardWindow : Window
         SwitchPage(index);
     }
 
+    /// <summary>
+    /// Resets transient view state when reopening a hidden window so it behaves like a fresh window
+    /// (while keeping in-session state intact when switching tabs while the window remains open).
+    /// </summary>
+    public void PrepareForReopen()
+    {
+        ResetTransientViewState();
+    }
+
+    private void ResetTransientViewState()
+    {
+        DateTime today = DateTime.Now.Date;
+        _selectedDate = today;
+        _lastKnownToday = today;
+        _isDayView = true;
+
+        if (ValueSliderPopup != null) ValueSliderPopup.IsOpen = false;
+        CloseAppRulesModal();
+        _rulesFeedbackResetTimer.Stop();
+        ResetTransientFeedbackLabels();
+    }
+
+    private void ResetTransientFeedbackLabels()
+    {
+        var muted = ThemeManager.GetBrush("TextMutedBrush");
+        if (SaveFeedbackText != null)
+        {
+            SaveFeedbackText.Foreground = muted;
+            SaveFeedbackText.Text = "修改自动生效";
+        }
+        if (AppsFeedbackText != null)
+        {
+            AppsFeedbackText.Foreground = muted;
+            AppsFeedbackText.Text = "修改自动生效";
+        }
+        if (GeneralFeedbackText != null)
+        {
+            GeneralFeedbackText.Foreground = muted;
+            GeneralFeedbackText.Text = "修改自动生效";
+        }
+    }
+
     public void LoadAllData()
     {
         HighlightThemeButtons();
@@ -278,7 +315,7 @@ public partial class DashboardWindow : Window
         (PageTitleText.Text, PageSubtitleText.Text) = index switch
         {
             1 => ("亮度与色温", "外接屏 DDC/CI 硬件背光与全天平滑色温曲线"),
-            2 => ("护眼节律", "20-20-20 微远眺、每小时离屏长休与智能场景免打扰"),
+            2 => ("护眼节律", "20-20-20 微远眺、离屏长休与智能场景免打扰"),
             3 => ("通用设置", "外观主题、开机自启、版本更新与本地数据管理"),
             _ => ("用眼概览", "每日盯屏节奏、连续专注时长与休息达成率")
         };
@@ -323,6 +360,14 @@ public partial class DashboardWindow : Window
     private void LoadStats()
     {
         DateTime todayDate = DateTime.Now.Date;
+        if (todayDate != _lastKnownToday)
+        {
+            if (_selectedDate == _lastKnownToday)
+            {
+                _selectedDate = todayDate;
+            }
+            _lastKnownToday = todayDate;
+        }
         if (_selectedDate > todayDate) _selectedDate = todayDate;
 
         // Update Day/Week segmented toggle without layout shift
@@ -1313,15 +1358,18 @@ public partial class DashboardWindow : Window
 
     private static readonly int[] LongBreakIntervals = { 45, 50, 60, 90 };
     private static readonly int[] LongBreakDurations = { 3, 5, 10 };
+    private static readonly int[] LongBreakAwayResets = { 5, 10, 15, 30 };
 
     private void RefreshLongBreakPills()
     {
         var s = _coordinator.Settings;
         LongBreakIntervalBtn.Content = $"每 {s.LongBreakIntervalMinutes} 分";
         LongBreakDurationBtn.Content = $"休 {s.LongBreakDurationMinutes} 分";
+        LongBreakAwayResetBtn.Content = $"离屏 {s.LongBreakAwayResetMinutes} 分";
         double opacity = s.EnableLongBreak ? 1.0 : 0.45;
         LongBreakIntervalBtn.Opacity = opacity;
         LongBreakDurationBtn.Opacity = opacity;
+        LongBreakAwayResetBtn.Opacity = opacity;
     }
 
     private void OnPreviewChimeClick(object sender, RoutedEventArgs e)
@@ -1332,6 +1380,7 @@ public partial class DashboardWindow : Window
 
     private void OnCycleLongBreakIntervalClick(object sender, RoutedEventArgs e) => StepLongBreakInterval(+1);
     private void OnCycleLongBreakDurationClick(object sender, RoutedEventArgs e) => StepLongBreakDuration(+1);
+    private void OnCycleLongBreakAwayResetClick(object sender, RoutedEventArgs e) => StepLongBreakAwayReset(+1);
 
     private void OnLongBreakIntervalWheel(object sender, MouseWheelEventArgs e)
     {
@@ -1342,6 +1391,12 @@ public partial class DashboardWindow : Window
     private void OnLongBreakDurationWheel(object sender, MouseWheelEventArgs e)
     {
         StepLongBreakDuration(e.Delta > 0 ? +1 : -1);
+        e.Handled = true;
+    }
+
+    private void OnLongBreakAwayResetWheel(object sender, MouseWheelEventArgs e)
+    {
+        StepLongBreakAwayReset(e.Delta > 0 ? +1 : -1);
         e.Handled = true;
     }
 
@@ -1371,6 +1426,20 @@ public partial class DashboardWindow : Window
         _coordinator.SaveSettings(s, applyDisplay: false);
         RefreshLongBreakPills();
         ShowRulesAutoSaveFeedback($"✓ 已自动保存：长休 {s.LongBreakDurationMinutes} 分钟");
+    }
+
+    private void StepLongBreakAwayReset(int delta)
+    {
+        var s = _coordinator.Settings;
+        int idx = Array.IndexOf(LongBreakAwayResets, s.LongBreakAwayResetMinutes);
+        if (idx < 0) idx = 1; // default 10
+        idx = (idx + delta + LongBreakAwayResets.Length) % LongBreakAwayResets.Length;
+        s.LongBreakAwayResetMinutes = LongBreakAwayResets[idx];
+        s.EnableLongBreak = true;
+        LongBreakCheck.IsChecked = true;
+        _coordinator.SaveSettings(s, applyDisplay: false);
+        RefreshLongBreakPills();
+        ShowRulesAutoSaveFeedback($"✓ 已自动保存：锁屏/休眠满 {s.LongBreakAwayResetMinutes} 分钟清零长休");
     }
 
     private void ScheduleRulesAutoSave()

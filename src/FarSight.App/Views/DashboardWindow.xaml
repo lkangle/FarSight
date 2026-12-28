@@ -535,12 +535,13 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="每小时离屏长休" FontSize="12.5"/>
-                                        <TextBlock Text="累计满时长触发长休提醒，支持延后或跳过" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                        <TextBlock Text="离屏长休" FontSize="12.5"/>
+                                        <TextBlock Text="锁屏或休眠满时长自动清零，支持延后或跳过" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button x:Name="LongBreakIntervalBtn" Content="每 60 分" ToolTip="点击或滚轮切换长休间隔（45/50/60/90 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,6,0" Click="OnCycleLongBreakIntervalClick" PreviewMouseWheel="OnLongBreakIntervalWheel"/>
-                                        <Button x:Name="LongBreakDurationBtn" Content="休 5 分" ToolTip="点击或滚轮切换长休时长（3/5/10 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,10,0" Click="OnCycleLongBreakDurationClick" PreviewMouseWheel="OnLongBreakDurationWheel"/>
+                                        <Button x:Name="LongBreakDurationBtn" Content="休 5 分" ToolTip="点击或滚轮切换长休时长（3/5/10 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,6,0" Click="OnCycleLongBreakDurationClick" PreviewMouseWheel="OnLongBreakDurationWheel"/>
+                                        <Button x:Name="LongBreakAwayResetBtn" Content="离屏 10 分" ToolTip="锁屏、息屏或休眠满设定时长后自动清零长休累计（5/10/15/30 分钟）" Style="{StaticResource SubtlePillButton}" Padding="9,3.5" FontSize="11" Margin="0,0,10,0" Click="OnCycleLongBreakAwayResetClick" PreviewMouseWheel="OnLongBreakAwayResetWheel"/>
                                         <CheckBox x:Name="LongBreakCheck" Style="{StaticResource ModernToggleSwitch}" Click="OnInstantToggleClick"/>
                                     </StackPanel>
                                 </Grid>

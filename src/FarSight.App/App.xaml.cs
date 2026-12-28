@@ -25,6 +25,8 @@ public partial class App : Application
     private ReminderPillWindow? _reminderPill;
     private BreakOverlayWindow? _breakOverlay;
     private DashboardWindow? _dashboardWindow;
+    private HwndSource? _powerMessageSource;
+    private IntPtr _displayPowerNotifyHandle;
     private EyeCareState _lastIconState = (EyeCareState)(-1);
     private int _lastIconBucket = -1;
     private string _lastTrayTooltip = string.Empty;
@@ -125,6 +127,7 @@ public partial class App : Application
         });
 
         InitializeTrayIcon();
+        InitializeDisplayPowerWatcher();
         UpdateTrayIcon(_coordinator.CurrentStatus);
 
         // Silently pre-warm TrayFlyoutWindow 1s after startup while DWM-cloaked off-screen,
@@ -282,6 +285,10 @@ public partial class App : Application
         _dashboardWindow!.SelectTab(tabIndex);
         if (!isFresh)
         {
+            if (!_dashboardWindow.IsVisible)
+            {
+                _dashboardWindow.PrepareForReopen();
+            }
             _dashboardWindow.LoadAllData();
         }
         if (!_dashboardWindow.IsVisible)
@@ -480,11 +487,63 @@ public partial class App : Application
         }
     }
 
+    private void InitializeDisplayPowerWatcher()
+    {
+        try
+        {
+            var parameters = new HwndSourceParameters("FarSightPowerWatcher")
+            {
+                Width = 0,
+                Height = 0,
+                WindowStyle = 0
+            };
+            _powerMessageSource = new HwndSource(parameters);
+            _powerMessageSource.AddHook(PowerWatcherWndProc);
+            Guid displayGuid = Win32Native.GUID_CONSOLE_DISPLAY_STATE;
+            _displayPowerNotifyHandle = Win32Native.RegisterPowerSettingNotification(
+                _powerMessageSource.Handle,
+                ref displayGuid,
+                Win32Native.DEVICE_NOTIFY_WINDOW_HANDLE);
+        }
+        catch { }
+    }
+
+    private IntPtr PowerWatcherWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == Win32Native.WM_POWERBROADCAST &&
+            wParam.ToInt32() == Win32Native.PBT_POWERSETTINGCHANGE &&
+            lParam != IntPtr.Zero)
+        {
+            try
+            {
+                var setting = System.Runtime.InteropServices.Marshal.PtrToStructure<Win32Native.POWERBROADCAST_SETTING>(lParam);
+                if (setting.PowerSetting == Win32Native.GUID_CONSOLE_DISPLAY_STATE)
+                {
+                    // 0 = Display Off, 1 = Display On, 2 = Display Dimmed
+                    _coordinator?.SetDisplayOff(setting.Data == 0);
+                }
+            }
+            catch { }
+        }
+        return IntPtr.Zero;
+    }
+
     private void SafeCleanup()
     {
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
         try
         {
+            if (_displayPowerNotifyHandle != IntPtr.Zero)
+            {
+                Win32Native.UnregisterPowerSettingNotification(_displayPowerNotifyHandle);
+                _displayPowerNotifyHandle = IntPtr.Zero;
+            }
+            if (_powerMessageSource != null)
+            {
+                _powerMessageSource.RemoveHook(PowerWatcherWndProc);
+                _powerMessageSource.Dispose();
+                _powerMessageSource = null;
+            }
             if (_trayIcon != null)
             {
                 _trayIcon.Visible = false;

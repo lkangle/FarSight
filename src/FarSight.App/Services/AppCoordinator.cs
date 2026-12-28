@@ -2,6 +2,7 @@ using FarSight.Core.Abstractions;
 using FarSight.Core.Engine;
 using FarSight.Core.Models;
 using FarSight.Core.Telemetry;
+using Microsoft.Win32;
 
 namespace FarSight.App.Services;
 
@@ -74,6 +75,7 @@ public sealed class AppCoordinator : IDisposable
             ApplyDisplayPolicy(force: true, isStartup: true);
         }
 
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
         _tickTimer = new Timer(OnBackgroundTick, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
     }
 
@@ -95,6 +97,8 @@ public sealed class AppCoordinator : IDisposable
     public bool IsNightLightEnabled => _displayController.IsNightLightEnabled;
     public int CurrentNightLightStrengthPercent => _displayController.CurrentNightLightStrengthPercent;
     public string CurrentScheduleLabel => _currentScheduleLabel;
+
+    public void SetDisplayOff(bool isOff) => _activitySensor.SetDisplayOff(isOff);
 
     public void RefreshNightLightState() => _displayController.RefreshNightLightState();
 
@@ -398,7 +402,9 @@ public sealed class AppCoordinator : IDisposable
             // Respect user's already-enabled daytime Night Light on startup instead of flashing cool white
             _displayController.RefreshNightLightState();
         }
-        else if (force || Math.Abs(_displayController.CurrentKelvin - target.Kelvin) >= kThreshold)
+        else if (force ||
+                 (target.Kelvin >= 6450 && _displayController.IsNightLightEnabled) ||
+                 Math.Abs(_displayController.CurrentKelvin - target.Kelvin) >= kThreshold)
         {
             _displayController.SetColorTemperature(target.Kelvin, immediate: force);
             changed = true;
@@ -429,11 +435,38 @@ public sealed class AppCoordinator : IDisposable
         BreakOverlayClosed?.Invoke();
     }
 
+    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (_disposed || e.Mode != PowerModes.Resume) return;
+
+        // After sleep/hibernate wake, wait ~2.5s for DWM & external HDMI monitor to finish waking,
+        // then re-sync hardware brightness, Windows Night Light, and Auto Day/Night theme.
+        Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(2500).ConfigureAwait(false);
+                if (_disposed) return;
+
+                _displayController.RefreshMonitors();
+                _displayController.RefreshNightLightState();
+                ApplyDisplayPolicy(force: true, notifyListeners: true);
+
+                if (string.Equals(_settings.ThemeMode, "Auto", StringComparison.OrdinalIgnoreCase))
+                {
+                    ThemeModeChanged?.Invoke("Auto");
+                }
+            }
+            catch { }
+        });
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
 
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _tickTimer.Dispose();
         _engine.FlushOpenStreak();
         _telemetryStore.RecordEvent(new UsageEvent

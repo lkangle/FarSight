@@ -31,6 +31,7 @@ internal static class Program
         Run("Shanghai four-season solar schedule adapts sunrise/sunset across all 365 days", Test_SolarTimeCalculator_ShanghaiSeasons);
         Run("Post-video silence or episode switch preserves full 2-min away grace", Test_VideoWatching_BriefSilenceAfterLongWatch_DoesNotInstantReset);
         Run("VersionComparer semver comparison, 24h auto-check throttle, and PE exe validation", Test_VersionComparer_AndUpdateGuards);
+        Run("Long-break away reset triggers on sleep/lock >= threshold and ignores normal idle", Test_LongBreak_AwayReset_OnlyOnSleepOrLock);
 
         Console.WriteLine($"=== Result: {_passed} passed, {_failed} failed ===");
         return _failed == 0 ? 0 : 1;
@@ -712,6 +713,72 @@ internal static class Program
         string summary = VersionComparer.SummarizeReleaseNotes("## v0.0.6 更新日志\n- **新图标**：双主题高清图标\n- 新增应用内自动更新\n- SHA256: ABCD");
         Assert(summary.Contains("新图标") && !summary.Contains("SHA256") && !summary.Contains("##"),
             $"Unexpected release summary: {summary}");
+    }
+
+    private static void Test_LongBreak_AwayReset_OnlyOnSleepOrLock()
+    {
+        var clock = new FakeClock(new DateTime(2026, 12, 27, 1, 23, 0));
+        var settings = new AppSettings
+        {
+            WorkIntervalMinutes = 20,
+            LongBreakIntervalMinutes = 60,
+            LongBreakDurationMinutes = 5,
+            LongBreakAwayResetMinutes = 10,
+            AutoIdleResetSeconds = 120
+        };
+        var engine = new EyeCareEngine(settings, clock);
+        var active = new ActivitySnapshot(0.5, false, false, false, false, ActivityCategory.Coding, null, "Code");
+        var locked = new ActivitySnapshot(10.0, IsSessionLocked: true, false, false, false, ActivityCategory.Coding, null, "Code");
+
+        // 1. Work 30 minutes (1800s)
+        for (int i = 0; i < 1800; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds >= 1700, $"Expected ~1800s long break work, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+
+        // 2. Normal keyboard/mouse idle for 15 minutes (900s >= 10 min) WITHOUT lock/sleep -> must NOT reset long break!
+        for (int i = 1; i <= 900; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(new ActivitySnapshot(i, false, false, false, false, ActivityCategory.Coding, null, "Code"));
+        }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds >= 1600,
+            $"Normal idle without lock/sleep must NOT reset long break, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+
+        // 3. Short screen lock for 5 minutes (300s < 10 min) -> must NOT reset long break
+        for (int i = 0; i < 300; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(locked);
+        }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds >= 1600,
+            $"5-min lock (<10 min threshold) must NOT reset long break, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+
+        // 4. Continue lock for another 5 minutes (total 600s == 10 min) -> MUST reset long break to 0!
+        for (int i = 0; i < 300; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(locked);
+        }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds == 0,
+            $"10-min lock must reset long break to 0, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+
+        // 5. Work 58 minutes (3480s), then PC sleeps overnight for 9 hours (wall-clock jump) -> MUST reset both long break & work!
+        for (int i = 0; i < 3480; i++)
+        {
+            clock.AdvanceSeconds(1);
+            engine.Tick(active);
+        }
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds >= 3400, $"Expected ~3480s before sleep, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+
+        clock.AdvanceSeconds(9 * 3600); // Overnight 9h sleep
+        engine.Tick(active);
+        Assert(engine.CurrentStatus.LongBreakWorkSeconds <= 1,
+            $"Overnight 9h sleep must reset long break immediately on wake, got {engine.CurrentStatus.LongBreakWorkSeconds}");
+        Assert(engine.CurrentStatus.WorkSeconds <= 1,
+            $"Overnight 9h sleep must reset micro-break work timer on wake, got {engine.CurrentStatus.WorkSeconds}");
     }
 
     private sealed class FakeClock : IClock

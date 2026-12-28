@@ -67,6 +67,7 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
     private HashSet<string> _meetingProcessSet;
     private HashSet<string> _ignoredMusicProcessSet;
     private volatile bool _isSessionLocked;
+    private volatile bool _isDisplayOff;
     private bool _disposed;
 
     // Lightweight caches so normal 1Hz ticks do near-zero OS work
@@ -87,6 +88,8 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
             StringComparer.OrdinalIgnoreCase);
         SystemEvents.SessionSwitch += OnSessionSwitch;
     }
+
+    public void SetDisplayOff(bool isOff) => _isDisplayOff = isOff;
 
     public void UpdateProcessRules(IEnumerable<string> meetingProcessNames, IEnumerable<string> ignoredMusicProcessNames)
     {
@@ -177,7 +180,7 @@ public sealed class WindowsActivitySensor : IActivitySensor, IDisposable
 
         return new ActivitySnapshot(
             IdleSeconds: idleSec,
-            IsSessionLocked: _isSessionLocked,
+            IsSessionLocked: _isSessionLocked || _isDisplayOff,
             IsAudioPlaying: audioPlaying,
             IsFullscreenApp: isFullscreen,
             IsMeetingActive: isMeeting,

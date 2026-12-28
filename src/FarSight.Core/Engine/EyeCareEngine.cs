@@ -28,6 +28,8 @@ public sealed class EyeCareEngine
     private bool _dndLoggedForCurrentCycle;
     private string? _lastDndReason;
     private double _idleOffsetSeconds;
+    private DateTime? _lastTickTime;
+    private int _awayOffScreenSeconds;
 
     public EyeCareEngine(AppSettings settings, IClock clock, IPresenceSensor? presenceSensor = null)
     {
@@ -61,9 +63,50 @@ public sealed class EyeCareEngine
         int idleResetTarget = Math.Max(breakTarget, _settings.AutoIdleResetSeconds);
         int longWorkTarget = Math.Max(workTarget, _settings.LongBreakIntervalMinutes * 60);
         int longBreakTarget = Math.Max(60, _settings.LongBreakDurationMinutes * 60);
+        int longAwayResetTarget = Math.Max(60, _settings.LongBreakAwayResetMinutes * 60);
         int leadSeconds = _settings.SmartTypingDelayMaxSeconds > 0
             ? 0
             : Math.Clamp(_settings.ReminderLeadSeconds, 0, Math.Max(0, workTarget - 10));
+
+        // 0. Detect system sleep / hibernate / suspend-resume via wall-clock gap between ticks
+        DateTime? prevTickTime = _lastTickTime;
+        double wallGapSeconds = prevTickTime.HasValue ? (now - prevTickTime.Value).TotalSeconds : 0.0;
+        _lastTickTime = now;
+
+        if (wallGapSeconds >= 30.0)
+        {
+            _idleOffsetSeconds = 0;
+            _awayOffScreenSeconds += (int)Math.Round(wallGapSeconds);
+
+            if (wallGapSeconds >= breakTarget)
+            {
+                if (_state == EyeCareState.Reminding)
+                {
+                    ReminderDismissed?.Invoke();
+                }
+                else if (_state == EyeCareState.OnBreak)
+                {
+                    _breakRemainingSeconds = 0;
+                    _isCurrentCycleLongBreak = false;
+                    BreakEnded?.Invoke(false);
+                }
+
+                FinalizeStreak(prevTickTime ?? now);
+                _workSeconds = 0;
+                _smartDelaySeconds = 0;
+                _dndLoggedForCurrentCycle = false;
+                if (_state != EyeCareState.ManuallyPaused)
+                {
+                    _state = EyeCareState.Working;
+                }
+            }
+
+            if (_awayOffScreenSeconds >= longAwayResetTarget)
+            {
+                _longBreakWorkSeconds = 0;
+                _isCurrentCycleLongBreak = false;
+            }
+        }
 
         // 1. Manually paused: do nothing except keep status fresh
         if (_state == EyeCareState.ManuallyPaused)
@@ -84,7 +127,7 @@ public sealed class EyeCareEngine
             return;
         }
 
-        // 3. Session locked (Win+L / screen off) -> guaranteed micro-break rest (does NOT auto-reset hourly long break)
+        // 3. Session locked (Win+L / monitor power-off) -> guaranteed micro-break rest, and resets long break once away >= LongBreakAwayResetMinutes
         if (snapshot.IsSessionLocked)
         {
             _idleOffsetSeconds = 0;
@@ -94,6 +137,13 @@ public sealed class EyeCareEngine
             }
 
             _naturalAwayTotalSeconds++;
+            _awayOffScreenSeconds++;
+
+            if (_awayOffScreenSeconds >= longAwayResetTarget && _longBreakWorkSeconds > 0)
+            {
+                _longBreakWorkSeconds = 0;
+                _isCurrentCycleLongBreak = false;
+            }
 
             if (!_restCompletedDuringCurrentIdle)
             {
@@ -107,6 +157,9 @@ public sealed class EyeCareEngine
             EmitStatus(now);
             return;
         }
+
+        // Session is unlocked and display is on -> clear off-screen lock/sleep accumulator
+        _awayOffScreenSeconds = 0;
 
         // 4. Optional presence sensor override (future camera hook)
         PresenceReading presence = _presenceSensor.IsEnabled
